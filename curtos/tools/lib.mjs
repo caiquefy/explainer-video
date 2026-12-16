@@ -13,7 +13,7 @@ export const TEMPLATE_HTML = path.join(CURTOS_ROOT, "template", "index.html");
 export const WPS = 4.0; // ~240 palavras/min (Narrador do VoiceStudio)
 export const CPS_AVISO = 17;
 export const CPS_ERRO = 21;
-export const VISUAIS = new Set(["titulo", "numero", "comparacao", "lista", "emoji", "seta"]);
+export const VISUAIS = new Set(["titulo", "numero", "comparacao", "lista", "emoji", "seta", "escala"]);
 
 export function parseArgs(argv) {
   const pos = [];
@@ -66,6 +66,8 @@ export const CANAL_PADRAO = {
   fecho: null,
   assinatura: true,
   saida: null,
+  legenda_modo: "frase", // "palavras" = legenda palavra a palavra no ritmo da voz (precisa do take)
+  energia: "normal", // "alta" = soco de zoom e flash em cada corte
 };
 
 // Campos com tipo diferente do padrão (ex.: um canal.json de outro sistema com "duracao": 30)
@@ -80,6 +82,41 @@ function deepMerge(a, b, where = "canal") {
   if (!isObj(a) || !isObj(b)) return b;
   const out = { ...a };
   for (const [k, v] of Object.entries(b)) out[k] = k in a ? deepMerge(a[k], v, `${where}.${k}`) : v;
+  return out;
+}
+
+/**
+ * Aceita o canal.json do sistema de canais do Motion Educator (visual.accent, formato.duracao_s,
+ * formato.fecho, voz.perfil_id, legenda.cta...) e converte para os campos deste fluxo.
+ * Campos já no formato deste fluxo têm prioridade.
+ */
+export function fromMotionEducator(c) {
+  const out = { ...c };
+  const vis = c.visual && typeof c.visual === "object" ? c.visual : null;
+  if (vis && (vis.accent || vis.accent2) && !c.cores) {
+    out.cores = { ...(vis.accent ? { accent: vis.accent } : {}), ...(vis.accent2 ? { accent2: vis.accent2 } : {}) };
+  }
+  const fmt = c.formato && typeof c.formato === "object" ? c.formato : null;
+  if (fmt && Array.isArray(fmt.duracao_s) && !c.duracao) {
+    const [a, b] = fmt.duracao_s;
+    out.duracao = { ideal_min: a, ideal_max: b, limite: Math.max(60, b + 20) };
+  }
+  if (fmt && typeof fmt.fecho === "string" && !c.fecho) {
+    const txt = fmt.fecho.trim();
+    const words = txt.replace(/[!.?]+$/, "").split(/\s+/);
+    const leg = words.length > 3 ? `${words.slice(0, 3).join(" ")} <em>${words.slice(3).join(" ")}</em>` : `<em>${txt}</em>`;
+    out.fecho = {
+      voz: txt,
+      legenda: leg.length > 60 ? `Segue pra <em>mais</em>!` : leg,
+      visual: { tipo: "titulo", texto: c.nome ? `<em>${c.nome}</em>` : "Segue <em>aí</em>", emoji: "👉" },
+      sfx: "pop",
+    };
+  }
+  if (c.legenda && typeof c.legenda === "object" && !("cps_erro" in c.legenda)) {
+    out.legenda_post = c.legenda; // cta/hashtags do post: guardados, não são regra de legenda na tela
+    delete out.legenda;
+  }
+  if (c.voz && typeof c.voz === "object") out.voz = { ...c.voz, voice_id: c.voz.voice_id || c.voz.perfil_id };
   return out;
 }
 
@@ -113,7 +150,7 @@ export function findCanal(filmDir, explicit = null, film = null) {
 export function loadCanal(hit) {
   if (!hit) return { dir: null, file: null, canal: null, cfg: structuredClone(CANAL_PADRAO) };
   const canal = JSON.parse(fs.readFileSync(hit.file, "utf-8"));
-  return { ...hit, canal, cfg: deepMerge(structuredClone(CANAL_PADRAO), canal) };
+  return { ...hit, canal, cfg: deepMerge(structuredClone(CANAL_PADRAO), fromMotionEducator(canal)) };
 }
 
 /** O que o template recebe: film.json + o que vem do canal (cores, música, assinatura, ritmo). */
@@ -124,6 +161,8 @@ export function stageFilm(film, cfg) {
     musica: film.musica || cfg.musica,
     assinatura: cfg.assinatura === false ? "" : typeof cfg.assinatura === "string" ? cfg.assinatura : cfg.handle || "",
     wps: (cfg.voz?.palavras_por_minuto || 240) / 60,
+    legenda_modo: film.legenda_modo || cfg.legenda_modo || "frase",
+    energia: film.energia || cfg.energia || "normal",
   };
 }
 

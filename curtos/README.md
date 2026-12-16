@@ -45,6 +45,14 @@ O filme acha o canal sozinho, subindo as pastas até um `canal.json`. Também d�
 - **voz**: perfil e seed do VoiceStudio e o ritmo (palavras/min), usado na estimativa antes do take;
 - **saída**: a pasta onde o MP4 final é gravado (o rascunho fica sempre em `filmes/<id>/out/`).
 
+Também aceita o `canal.json` dos canais do Motion Educator: `visual.accent/accent2` viram as
+cores, `formato.duracao_s` a duração ideal, `formato.fecho` a cena final e `voz.perfil_id` a voz.
+
+Estilo para público jovem (no canal.json ou num film.json):
+
+- `"legenda_modo": "palavras"` mostra a legenda palavra por palavra no ritmo da voz, em caixa alta. A palavra falada fica na cor de destaque e os números na segunda cor. Precisa do take.
+- `"energia": "alta"` dá um soco de zoom e um flash em cada corte, mais um zoom lento durante a cena.
+
 Um campo do canal.json com formato diferente do esperado (por exemplo um canal.json de outro
 sistema com `"duracao": 30`) é ignorado com aviso e o padrão é usado.
 
@@ -117,7 +125,7 @@ está fora de 25 a 40 s, a legenda passa de 30 caracteres.
 }
 ```
 
-Visuais disponíveis:
+Visuais disponíveis (7):
 
 | tipo | campos |
 |---|---|
@@ -127,6 +135,7 @@ Visuais disponíveis:
 | `comparacao` | `titulo`, `itens: [{rotulo, valor, texto, cor}]` (barras, até 4) |
 | `lista` | `titulo`, `itens: ["...", ...]` (até 4) |
 | `seta` | `de`, `de_emoji`, `para`, `para_emoji`, `rotulo` (A → B) |
+| `escala` | `altura`, `unidade`, `cor`, `rotulo`, `referencias: [{emoji, altura, rotulo}]` (algo enorme subindo ao lado de coisas conhecidas, em escala real) |
 
 ## Layout 9:16
 

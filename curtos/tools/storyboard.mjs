@@ -46,11 +46,13 @@ export function checkFilm(film, timing, cfg = CANAL_PADRAO) {
     const dur = times.shots[i].fim - times.shots[i].ini;
     const cps = leg.length / Math.max(0.1, dur);
     const tag = times.real ? "" : " (estimado, sem take)";
-    if (cps > L.cps_erro) erros.push(`${n}: legenda rápida demais, ${cps.toFixed(1)} caracteres/s em ${dur.toFixed(2)} s${tag}`);
+    if ((film.legenda_modo || cfg.legenda_modo) === "palavras" && times.real) {
+      // legenda palavra a palavra acompanha a voz; a frase-chave não aparece na tela
+    } else if (cps > L.cps_erro) erros.push(`${n}: legenda rápida demais, ${cps.toFixed(1)} caracteres/s em ${dur.toFixed(2)} s${tag}`);
     else if (cps > L.cps_aviso) avisos.push(`${n}: legenda ${cps.toFixed(1)} caracteres/s em ${dur.toFixed(2)} s${tag}`);
     const tipo = s.visual?.tipo || "titulo";
     if (!VISUAIS.has(tipo)) erros.push(`${n}: visual "${tipo}" não existe (${[...VISUAIS].join(", ")})`);
-    const temDado = NUM_PALAVRAS.test(plain(s.voz)) || NUM_PALAVRAS.test(leg) || tipo === "numero" || tipo === "comparacao";
+    const temDado = NUM_PALAVRAS.test(plain(s.voz)) || NUM_PALAVRAS.test(leg) || tipo === "numero" || tipo === "comparacao" || tipo === "escala";
     if (s.fonte && !fontes.has(s.fonte)) erros.push(`${n}: fonte "${s.fonte}" não está em "fontes"`);
     if (temDado && !s.fonte) erros.push(`${n}: tem número/dado e não tem "fonte"`);
   });

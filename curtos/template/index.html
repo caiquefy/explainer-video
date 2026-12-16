@@ -217,7 +217,12 @@ const VISUALS = {
     let size = 170;
     while (ctx.measureText(label).width > rr * 1.7 && size > 80) { size -= 8; ctx.font = `900 ${size}px ${FONT}`; }
     plainText(label, W / 2, VIS_CY - 70, size, COLORS.texto, 900);
-    if (v.unidade) plainText(v.unidade, W / 2, VIS_CY + 70, 64, COLORS.accent, 800);
+    if (v.unidade) {
+      let us = 64;
+      ctx.font = `800 ${us}px ${FONT}`;
+      while (ctx.measureText(v.unidade).width > rr * 1.6 && us > 34) { us -= 4; ctx.font = `800 ${us}px ${FONT}`; }
+      plainText(v.unidade, W / 2, VIS_CY + 70, us, COLORS.accent, 800);
+    }
     if (v.rotulo) drawRich(v.rotulo, W / 2, VIS_CY + 340, { size: 60, min: 44, maxLines: 2, alpha: clamp((p - 0.2) / 0.2) });
   },
   comparacao(v, p) {
@@ -305,7 +310,126 @@ const VISUALS = {
     }
     if (v.rotulo) drawRich(v.rotulo, W / 2, y + 380, { size: 60, min: 44, maxLines: 2, alpha: clamp((p - 0.4) / 0.2) });
   },
+  // Escala: algo enorme (líquido/coluna) subindo ao lado de referências conhecidas (pessoa, casa...).
+  escala(v, p, sp) {
+    const ground = 1110, maxPx = 740;
+    const refs = (v.referencias || []).slice(0, 3);
+    const alvo = Number(v.altura) || 1;
+    const maxH = Math.max(alvo, ...refs.map((r) => Number(r.altura) || 0)) * 1.08;
+    const pxPorUnidade = maxPx / maxH;
+    const k = ease(p / 0.7);
+    // chão
+    ctx.fillStyle = hexA(COLORS.texto, 0.25);
+    ctx.fillRect(SAFE.left - 30, ground, SAFE.right - SAFE.left + 60, 6);
+    // referências (emoji na altura real)
+    const slots = refs.length;
+    refs.forEach((r, i) => {
+      const h = (Number(r.altura) || 1) * pxPorUnidade;
+      const x0 = SAFE.left + 110, x1 = SAFE.right - 230;
+      const x = slots === 1 ? x0 + 60 : x0 + ((x1 - x0) * i) / (slots - 1);
+      emoji(r.emoji || "🧍", x, ground - h / 2, h * 1.05, clamp(p / 0.2));
+      if (r.rotulo) plainText(r.rotulo, x, ground + 46, 38, hexA(COLORS.texto, 0.85), 700);
+    });
+    // líquido / coluna subindo
+    const H = alvo * pxPorUnidade * k;
+    const top = ground - H;
+    const col = v.cor || COLORS.accent;
+    ctx.save();
+    ctx.globalAlpha = 0.88;
+    const g = ctx.createLinearGradient(0, top, 0, ground);
+    g.addColorStop(0, col);
+    g.addColorStop(1, hexA(col, 0.95));
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(SAFE.left - 30, ground);
+    for (let x = SAFE.left - 30; x <= SAFE.right + 30; x += 12) {
+      const wv = Math.sin(x * 0.018 + sp * 5) * 14 * k + Math.sin(x * 0.041 - sp * 3) * 7 * k;
+      ctx.lineTo(x, top + wv);
+    }
+    ctx.lineTo(SAFE.right + 30, ground);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+    // cota de altura
+    if (k > 0.05) {
+      const x = SAFE.right + 10;
+      ctx.strokeStyle = COLORS.texto;
+      ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(x, ground); ctx.lineTo(x, top); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x - 18, top); ctx.lineTo(x + 18, top); ctx.stroke();
+      const val = (alvo * k).toLocaleString("pt-BR", { maximumFractionDigits: v.casas ?? 1 });
+      const lbl = `${val} ${v.unidade || ""}`.trim();
+      ctx.font = `900 64px ${FONT}`;
+      const tw = ctx.measureText(lbl).width;
+      ctx.fillStyle = "rgba(0,0,0,0.55)";
+      roundRect(x - tw - 40, top - 96, tw + 36, 80, 22); ctx.fill();
+      plainText(lbl, x - 22, top - 54, 64, COLORS.texto, 900, "right");
+    }
+    if (v.rotulo) drawRich(v.rotulo, W / 2, 300, { size: 58, min: 42, maxLines: 1, alpha: clamp((p - 0.3) / 0.2) });
+  },
 };
+
+/* ---------------- legenda palavra a palavra ---------------- */
+let WORDS = [], CHUNKS = [];
+function buildChunks(words) {
+  const out = [];
+  let cur = [];
+  const flush = () => { if (cur.length) out.push(cur); cur = []; };
+  for (const w of words) {
+    const len = cur.map((x) => x.w).join(" ").length + w.w.length;
+    if (cur.length && (cur.length >= 3 || len > 18 || w.shot !== cur[0].shot)) flush();
+    cur.push(w);
+    if (/[.!?…,:;]$/.test(w.w)) flush();
+  }
+  flush();
+  return out.map((ws, i) => ({ ws, ini: ws[0].ini - 0.05, fim: i + 1 < out.length ? out[i + 1][0].ini - 0.05 : ws[ws.length - 1].fim + 0.6 }));
+}
+function drawKaraoke(t) {
+  let c = null;
+  for (const ch of CHUNKS) if (t >= ch.ini && t < ch.fim) c = ch;
+  if (!c) return;
+  const size = 112;
+  ctx.save();
+  ctx.font = `900 ${size}px ${FONT}`;
+  ctx.textBaseline = "middle";
+  const words = c.ws.map((w) => ({ ...w, txt: w.w.replace(/[.,!?;:…]+$/, "").toUpperCase() }));
+  // quebra em até 2 linhas
+  const maxW = SAFE.right - SAFE.left - 20;
+  const space = ctx.measureText(" ").width;
+  const lines = [[]];
+  let lw = 0;
+  for (const w of words) {
+    w.width = ctx.measureText(w.txt).width;
+    if (lw > 0 && lw + space + w.width > maxW) { lines.push([]); lw = 0; }
+    lines[lines.length - 1].push(w);
+    lw += (lw ? space : 0) + w.width;
+  }
+  const lh = size * 1.08;
+  const top = CAP_CY - ((lines.length - 1) * lh) / 2;
+  lines.forEach((line, li) => {
+    const total = line.reduce((a, w) => a + w.width, 0) + space * (line.length - 1);
+    let x = W / 2 - total / 2;
+    for (const w of line) {
+      const ativa = t >= w.ini - 0.03;
+      const agora = ativa && t < w.fim + 0.05;
+      const pop = agora ? 1 + 0.14 * (1 - ease((t - w.ini) / 0.12)) : 1;
+      const y = top + li * lh;
+      ctx.save();
+      ctx.translate(x + w.width / 2, y);
+      ctx.scale(pop, pop);
+      ctx.lineJoin = "round";
+      ctx.lineWidth = 22;
+      ctx.strokeStyle = "rgba(0,0,0,0.85)";
+      ctx.strokeText(w.txt, -w.width / 2, 4);
+      const numero = /\d/.test(w.txt);
+      ctx.fillStyle = !ativa ? hexA(COLORS.texto, 0.55) : agora ? (numero ? COLORS.accent2 : COLORS.accent) : COLORS.texto;
+      ctx.fillText(w.txt, -w.width / 2, 4);
+      ctx.restore();
+      x += w.width + space;
+    }
+  });
+  ctx.restore();
+}
 
 /* ---------------- quadro ---------------- */
 function shotAt(t) {
@@ -325,9 +449,11 @@ function render(t) {
 
   // entrada da cena: leve zoom + fade (0,25 s)
   const enter = i === 0 ? 1 : ease(sp / 0.25);
+  const energia = FILM.energia === "alta";
   ctx.save();
-  ctx.globalAlpha = enter;
-  const sc = 0.94 + 0.06 * enter;
+  ctx.globalAlpha = energia ? 1 : enter;
+  // energia alta: "soco" de zoom no corte (1,12 -> 1) e zoom lento contínuo durante a cena
+  const sc = energia ? 1 + 0.12 * (1 - ease(sp / 0.18)) + 0.035 * clamp(sp / 3) : 0.94 + 0.06 * enter;
   ctx.translate(W / 2, VIS_CY);
   ctx.scale(sc, sc);
   ctx.translate(-W / 2, -VIS_CY);
@@ -335,8 +461,15 @@ function render(t) {
   (VISUALS[v.tipo] || VISUALS.titulo)(v, p, sp);
   ctx.restore();
 
-  // legenda grande (frase-chave da cena)
-  if (s.legenda && !(v.tipo === "titulo" && !v.texto)) {
+  // flash curto no corte (energia alta)
+  if (energia && i > 0 && sp < 0.1) {
+    ctx.fillStyle = `rgba(255,255,255,${0.22 * (1 - sp / 0.1)})`;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  if (FILM.legenda_modo === "palavras" && WORDS.length) {
+    drawKaraoke(t);
+  } else if (s.legenda && !(v.tipo === "titulo" && !v.texto)) {
     const k = i === 0 ? 1 : back(sp / 0.22);
     const capW = SAFE.right - SAFE.left - 40;
     const fit = fitRich(s.legenda, capW, 2, 92, 62);
@@ -403,6 +536,8 @@ async function loadJson(url) {
   COLORS = Object.assign({ fundo: "#0B1020", fundo2: "#1B2450", texto: "#F8FAFC", accent: "#FACC15", accent2: "#38BDF8" }, FILM.cores || {});
   const built = buildShots(FILM, timing);
   SHOTS = built.shots;
+  WORDS = (timing && Array.isArray(timing.palavras)) ? timing.palavras : [];
+  CHUNKS = buildChunks(WORDS);
   DUR = Math.round(built.dur * 1000) / 1000;
   window.DUR = DUR;
   window.EV = (FILM.shots || []).map((s, i) => (s.sfx ? { t: Math.max(0, SHOTS[i].ini - 0.04), sfx: s.sfx, gain: s.sfx_ganho || 0.5 } : null)).filter(Boolean);
