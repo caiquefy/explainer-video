@@ -68,6 +68,7 @@ export const CANAL_PADRAO = {
   saida: null,
   legenda_modo: "frase", // "palavras" = legenda palavra a palavra no ritmo da voz (precisa do take)
   energia: "normal", // "alta" = soco de zoom e flash em cada corte
+  nota_minima: 0, // 0 = só calcula; ex.: 7 = vídeo abaixo de 7 não vai para a pasta de saída
 };
 
 // Campos com tipo diferente do padrão (ex.: um canal.json de outro sistema com "duracao": 30)

@@ -32,5 +32,8 @@
     "sfx": "pop"
   },
   "assinatura": true,
+  "legenda_modo": "palavras",
+  "energia": "alta",
+  "nota_minima": 7,
   "saida": "videos"
 }

@@ -147,6 +147,29 @@ Visuais disponíveis (7):
 - A cena 1 já aparece pronta no quadro 0, que vira a capa do vídeo.
 - Sem `timing.json`, os tempos das cenas são estimados a 240 palavras/min, o ritmo do Narrador.
 
+## Nota de 0 a 10 (controle de qualidade)
+
+`python3 curtos/tools/nota.py <video.mp4> [...] [--conteudo analise.json] [--md tabela.md] [--minima 7]`
+funciona com qualquer MP4, inclusive os vídeos do Motion Educator.
+
+- **Técnica (55%)**, medida no próprio arquivo:
+  - gancho: movimento nos 2 primeiros segundos e a voz começando logo;
+  - ritmo: de quanto em quanto tempo a imagem muda e o maior trecho parado;
+  - duração: 15 a 30 s é o ideal;
+  - movimento;
+  - cor e contraste;
+  - áudio: perto de -14 LUFS e sem pausas de silêncio.
+- **Conteúdo (45%)**, dado por quem analisa o roteiro, no campo `analise` do film.json: `gancho_texto`, `curiosidade`, `tema_jovem`, `payoff` e `clareza`, cada um de 0 a 10, mais um `comentario`.
+- **Veredito:**
+  - 8 ou mais: potencial viral;
+  - 6,5 a 7,9: bom, ajustar;
+  - 5 a 6,4: simples;
+  - abaixo de 5: amador.
+
+O `build.mjs` calcula a nota sozinho no fim e grava `nota.json` na pasta do filme. Com `"nota_minima"` no
+canal.json (o modelo usa 7), um vídeo abaixo dela fica em `filmes/<id>/out/` e **não vai para a pasta de
+saída**. O build termina com código 4 e mostra as 3 maiores correções.
+
 ## Adaptador do VoiceStudio (`voz.mjs`)
 
 - Lê o `words.json` em verbose_json, com `words[]` ou `segments[].words[]`. Ignora o campo `text`, que às vezes traz alucinação do Whisper no fim.

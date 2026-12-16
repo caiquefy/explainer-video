@@ -118,7 +118,8 @@ try {
 
   // final de um canal com "saida" vai para <canal>/<saida>/<id>.mp4; o resto fica em <filme>/out/
   const destDir = !rascunho && canalDir && cfg.saida ? path.resolve(canalDir, cfg.saida) : p.out;
-  const outMp4 = path.resolve(opt.out || path.join(destDir, `${film.id}${rascunho ? "-rascunho" : ""}.mp4`));
+  // renderiza primeiro em <filme>/out; só vai para a saída do canal se passar na nota mínima
+  const outMp4 = path.resolve(opt.out || path.join(p.out, `${film.id}${rascunho ? "-rascunho" : ""}.mp4`));
   const t0 = Date.now();
   console.log(`renderizando ${times.dur.toFixed(1)} s em 9:16…`);
   await renderExplainer({
@@ -135,7 +136,35 @@ try {
   const vol = meanVolumeDb(outMp4);
   if (vol == null || vol < -40) die(`o MP4 saiu praticamente mudo (${vol} dB): ${outMp4}`);
   if (!semVoz && fs.existsSync(p.srt)) fs.copyFileSync(p.srt, outMp4.replace(/\.mp4$/i, ".srt"));
-  console.log(JSON.stringify({ ok: true, canal: cfg.id, out: outMp4, duracao: times.dur, volume_db: vol, rascunho, segundos: Math.round((Date.now() - t0) / 1000) }));
+
+  // ---- nota de 0 a 10 (técnica medida no MP4 + conteúdo de film.json > analise, se houver) ----
+  const notaJson = path.join(p.dir, "nota.json");
+  const notaArgs = [path.join(CURTOS_ROOT, "tools/nota.py"), outMp4, "--json", notaJson];
+  if (film.analise && typeof film.analise === "object") {
+    const cj = path.join(os.tmpdir(), `curtos-analise-${process.pid}.json`);
+    fs.writeFileSync(cj, JSON.stringify(film.analise));
+    notaArgs.push("--conteudo", cj);
+  }
+  const nr = spawnSync(resolvePythonBin({ imaging: true }), notaArgs, { encoding: "utf-8" });
+  process.stdout.write(nr.stdout || "");
+  let nota = null;
+  try { nota = JSON.parse(fs.readFileSync(notaJson, "utf-8")); } catch { console.error(`aviso: nota não calculada. ${String(nr.stderr || "").slice(-300)}`); }
+  const minima = Number(opt["nota-minima"] ?? cfg.nota_minima ?? 0);
+  const reprovado = !rascunho && nota && minima > 0 && nota.nota < minima;
+
+  let final = outMp4;
+  if (!rascunho && !opt.out && destDir !== p.out && !reprovado) {
+    fs.mkdirSync(destDir, { recursive: true });
+    final = path.join(destDir, path.basename(outMp4));
+    fs.copyFileSync(outMp4, final);
+    if (fs.existsSync(outMp4.replace(/\.mp4$/i, ".srt"))) fs.copyFileSync(outMp4.replace(/\.mp4$/i, ".srt"), final.replace(/\.mp4$/i, ".srt"));
+  }
+  console.log(JSON.stringify({ ok: !reprovado, canal: cfg.id, out: final, nota: nota?.nota ?? null, veredito: nota?.veredito ?? null, nota_minima: minima || null, duracao: times.dur, volume_db: vol, rascunho, segundos: Math.round((Date.now() - t0) / 1000) }));
+  if (reprovado) {
+    console.error(`REPROVADO: nota ${nota.nota} abaixo da mínima ${minima} do canal. O MP4 ficou em ${outMp4} e não foi para ${destDir}.`);
+    for (const d of nota.dicas || []) console.error(`  - ${d}`);
+    process.exitCode = 4;
+  }
 } finally {
   stage.cleanup();
 }
