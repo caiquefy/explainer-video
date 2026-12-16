@@ -15,8 +15,11 @@ Técnica (medida no próprio arquivo, sem olhar o roteiro), pensada para retenç
   cor        cor/contraste (vídeo escuro e apagado perde no feed)
   audio      volume perto de -14 LUFS e sem buracos de silêncio
 
-Conteúdo (opcional, preenchido por quem analisa o roteiro, 0–10 cada):
-  {"gancho_texto": 8, "curiosidade": 7, "tema_jovem": 6, "payoff": 7, "clareza": 8, "comentario": "..."}
+Conteúdo (opcional, preenchido por quem analisa o roteiro e os quadros, 0–10 cada):
+  {"gancho_texto": 8, "curiosidade": 7, "tema_jovem": 6, "payoff": 7, "clareza": 8,
+   "arte": 5, "texto_claro": 6, "comentario": "..."}
+  arte = qualidade visual (emoji/formas básicas <= 5; ilustração ou 3D bem feito >= 8).
+  Com "arte", a nota final nunca passa de arte + 2.
 
 Nota final = 55% técnica + 45% conteúdo (ou só técnica, se não houver conteúdo).
 Veredito: >= 8 potencial viral · 6,5–7,9 bom, ajustar · 5–6,4 simples · < 5 amador.
@@ -31,7 +34,7 @@ import sys
 import numpy as np
 
 PESOS = {"gancho": 0.25, "ritmo": 0.25, "duracao": 0.15, "movimento": 0.10, "cor": 0.10, "audio": 0.15}
-CONTEUDO = ["gancho_texto", "curiosidade", "tema_jovem", "payoff", "clareza"]
+CONTEUDO = ["gancho_texto", "curiosidade", "tema_jovem", "payoff", "clareza", "arte", "texto_claro"]
 FPS = 4
 
 
@@ -171,6 +174,14 @@ def avaliar(path, conteudo=None):
         if conteudo.get("comentario"):
             res["comentario"] = conteudo["comentario"]
         final = round(0.55 * tec + 0.45 * cont, 1) if cont is not None else tec
+        # arte amadora trava a nota: ritmo bom não salva visual simples
+        if "arte" in conteudo and final > float(conteudo["arte"]) + 2:
+            final = round(float(conteudo["arte"]) + 2, 1)
+            res["teto_arte"] = True
+        if "arte" in conteudo and float(conteudo["arte"]) < 6:
+            dicas.insert(0, "Arte: visual simples (emoji/formas básicas). Use ilustração ou cena 3D de verdade nas cenas principais.")
+        if "texto_claro" in conteudo and float(conteudo["texto_claro"]) < 6:
+            dicas.insert(0, "Texto: confuso na tela. Uma frase curta por vez, números em algarismos, sem textos extras competindo.")
     else:
         final = tec
     res["nota"] = final

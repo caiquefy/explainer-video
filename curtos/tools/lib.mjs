@@ -13,7 +13,7 @@ export const TEMPLATE_HTML = path.join(CURTOS_ROOT, "template", "index.html");
 export const WPS = 4.0; // ~240 palavras/min (Narrador do VoiceStudio)
 export const CPS_AVISO = 17;
 export const CPS_ERRO = 21;
-export const VISUAIS = new Set(["titulo", "numero", "comparacao", "lista", "emoji", "seta", "escala"]);
+export const VISUAIS = new Set(["titulo", "numero", "comparacao", "lista", "emoji", "seta", "escala", "3d"]);
 
 export function parseArgs(argv) {
   const pos = [];
@@ -369,5 +369,70 @@ export function prepareStage(filmDir, { semTiming = false, cfg = CANAL_PADRAO, f
   if (rascunho) staged.aprovado = false; // prévia sempre leva a marca d'água
   fs.writeFileSync(path.join(tmp, "film.json"), JSON.stringify(staged));
   if (!semTiming && fs.existsSync(p.timing)) fs.copyFileSync(p.timing, path.join(tmp, "timing.json"));
+  if (raw.mundo3d) {
+    // cena 3D do filme: o módulo do filme + three.js ao lado do index.html
+    const mundo = path.join(p.dir, raw.mundo3d);
+    if (!fs.existsSync(mundo)) die(`mundo3d não encontrado: ${mundo}`);
+    fs.copyFileSync(mundo, path.join(tmp, path.basename(raw.mundo3d)));
+    staged.mundo3d = path.basename(raw.mundo3d);
+    fs.writeFileSync(path.join(tmp, "film.json"), JSON.stringify(staged));
+    fs.copyFileSync(path.join(CURTOS_ROOT, "..", "node_modules", "three", "build", "three.module.js"), path.join(tmp, "three.module.js"));
+  }
   return { dir: tmp, html: path.join(tmp, "index.html"), cleanup: () => fs.rmSync(tmp, { recursive: true, force: true }) };
+}
+
+/* ------------- números por extenso -> algarismos (para a legenda na tela) ------------- */
+const NUM_VAL = {
+  zero: 0, um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4, cinco: 5, seis: 6, sete: 7, oito: 8, nove: 9,
+  dez: 10, onze: 11, doze: 12, treze: 13, quatorze: 14, catorze: 14, quinze: 15, dezesseis: 16, dezessete: 17,
+  dezoito: 18, dezenove: 19, vinte: 20, trinta: 30, quarenta: 40, cinquenta: 50, sessenta: 60, setenta: 70,
+  oitenta: 80, noventa: 90, cem: 100, cento: 100, duzentos: 200, duzentas: 200, trezentos: 300, trezentas: 300,
+  quatrocentos: 400, quatrocentas: 400, quinhentos: 500, quinhentas: 500, seiscentos: 600, seiscentas: 600,
+  setecentos: 700, setecentas: 700, oitocentos: 800, oitocentas: 800, novecentos: 900, novecentas: 900,
+};
+const MULT = { mil: 1e3, milhao: 1e6, milhoes: 1e6, bilhao: 1e9, bilhoes: 1e9 };
+const norm1 = (w) => String(w).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z]/g, "");
+
+function formatNumero(v, comMult) {
+  if (v >= 1e9 && comMult) return `${(v / 1e9).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} bilhões`;
+  if (v >= 1e6 && comMult) {
+    const x = v / 1e6;
+    return `${x.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} ${x < 2 ? "milhão" : "milhões"}`;
+  }
+  if (v >= 1000 && v < 2100 && !comMult) return String(v); // anos: 1919
+  return v.toLocaleString("pt-BR");
+}
+
+/**
+ * Junta palavras de número por extenso em um só item com algarismos, mantendo o tempo:
+ * "oito milhões e setecentos mil" -> "8,7 milhões"; "mil novecentos e dezenove" -> "1919".
+ * Cada palavra tem {w, ini, fim, shot}; o resultado também.
+ */
+export function numerosEmAlgarismos(words) {
+  const out = [];
+  let i = 0;
+  while (i < words.length) {
+    const n0 = norm1(words[i].w);
+    if (!(n0 in NUM_VAL) && !(n0 === "mil")) { out.push(words[i]); i++; continue; }
+    let total = 0, grupo = 0, j = i, last = i, usouMilhao = false;
+    while (j < words.length && words[j].shot === words[i].shot) {
+      const n = norm1(words[j].w);
+      if (n in NUM_VAL) { grupo += NUM_VAL[n]; last = j; }
+      else if (n === "mil") { total += (grupo || 1) * 1000; grupo = 0; last = j; }
+      else if (n in MULT) { total += (grupo || 1) * MULT[n]; grupo = 0; last = j; usouMilhao = true; }
+      else if (n === "e" && j + 1 < words.length && (norm1(words[j + 1].w) in NUM_VAL || norm1(words[j + 1].w) === "mil")) { /* conector */ }
+      else break;
+      if (/[.,!?;:…]$/.test(words[j].w)) { j++; break; }
+      j++;
+    }
+    const valor = total + grupo;
+    const span = words.slice(i, last + 1);
+    // "um"/"uma" sozinhos são artigo, não número
+    if (span.length === 1 && ["um", "uma"].includes(n0)) { out.push(words[i]); i++; continue; }
+    const pont = (words[last].w.match(/[.,!?;:…]+$/) || [""])[0];
+    const precisaDe = usouMilhao && !pont && last + 1 < words.length && norm1(words[last + 1].w) !== "de";
+    out.push({ ...words[i], w: formatNumero(valor, usouMilhao) + (precisaDe ? " de" : "") + pont, fim: words[last].fim, numero: true });
+    i = last + 1;
+  }
+  return out;
 }

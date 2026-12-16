@@ -15,7 +15,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
-import { parseArgs, die, loadFilm, saveJson, normTokens, readWords, align, wordsToSrt, plain } from "./lib.mjs";
+import { parseArgs, die, loadFilm, saveJson, normTokens, readWords, align, wordsToSrt, plain, numerosEmAlgarismos } from "./lib.mjs";
 
 const LEAD = 0.12; // a cena entra um pouco antes da primeira palavra dela
 const TAIL = 0.8; // respiro depois da última palavra
@@ -134,7 +134,8 @@ if (isMain) {
     duracao: r.dur,
     casamento: round(r.rate),
     shots: r.shots,
-    palavras: r.words.map((w) => ({ w: w.w, ini: round(w.ini), fim: round(w.fim), shot: w.shot })),
+    // números por extenso viram algarismos na tela ("oito milhões e setecentos mil" -> "8,7 milhões de")
+    palavras: numerosEmAlgarismos(r.words).map((w) => ({ w: w.w, ini: round(w.ini), fim: round(w.fim), shot: w.shot, ...(w.numero ? { numero: true } : {}) })),
   };
   saveJson(p.timing, timing);
   fs.writeFileSync(p.srt, wordsToSrt(timing.palavras));
