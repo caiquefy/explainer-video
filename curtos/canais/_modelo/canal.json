@@ -1,0 +1,36 @@
+{
+  "id": "meu-canal",
+  "nome": "Meu Canal",
+  "handle": "@meucanal",
+  "plataformas": ["tiktok", "reels", "shorts"],
+  "nicho": "explicações rápidas de ciência do dia a dia",
+  "idioma": "pt-BR",
+  "musica": "editorial_pulse",
+  "musica_ganho": 0.16,
+  "cores": {
+    "fundo": "#0B1020",
+    "fundo2": "#1B2450",
+    "texto": "#F8FAFC",
+    "accent": "#FACC15",
+    "accent2": "#38BDF8"
+  },
+  "duracao": { "ideal_min": 25, "ideal_max": 40, "limite": 60 },
+  "legenda": { "cps_aviso": 17, "cps_erro": 21, "max_caracteres": 40, "aviso_caracteres": 30 },
+  "gancho": { "pergunta": true, "max_palavras": 14 },
+  "voz": {
+    "motor": "voicestudio",
+    "perfil": "Narrador",
+    "voice_id": "",
+    "language": "pt",
+    "seed": 42,
+    "palavras_por_minuto": 240
+  },
+  "fecho": {
+    "voz": "Segue pra mais uma explicação rápida amanhã.",
+    "legenda": "Segue pra <em>mais</em>!",
+    "visual": { "tipo": "titulo", "texto": "Meu <em>Canal</em>", "emoji": "👉" },
+    "sfx": "pop"
+  },
+  "assinatura": true,
+  "saida": "videos"
+}

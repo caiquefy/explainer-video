@@ -355,6 +355,7 @@ function render(t) {
   ctx.fillRect(SAFE.left, 150, SAFE.right - SAFE.left, 10);
   ctx.fillStyle = COLORS.accent;
   ctx.fillRect(SAFE.left, 150, (SAFE.right - SAFE.left) * (t / DUR), 10);
+  if (FILM.assinatura) plainText(FILM.assinatura, SAFE.right, 200, 34, hexA(COLORS.texto, 0.75), 700, "right");
   if (s.fonte) {
     const f = (FILM.fontes || []).find((x) => x.id === s.fonte);
     const label = f ? (f.curto || f.titulo || f.id) : s.fonte;
@@ -378,7 +379,7 @@ function buildShots(film, timing) {
   }
   let t = 0;
   const out = shots.map((s) => {
-    const d = Math.max(1.6, wordCount(s.voz) / WPS + 0.25);
+    const d = Math.max(1.6, wordCount(s.voz) / (film.wps || WPS) + 0.25);
     const r = { ...s, ini: t, fim: t + d };
     t += d;
     return r;

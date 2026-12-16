@@ -100,7 +100,7 @@ if (isMain) {
     console.log("Uso: node curtos/tools/voz.mjs <filme> --script | --take <take.mp3> --words <words.json> [--forcar]");
     process.exit(pos[0] ? 0 : 1);
   }
-  const { p, film } = loadFilm(pos[0]);
+  const { p, film, cfg } = loadFilm(pos[0], { canal: opt.canal });
 
   if (opt.script) {
     const txt = film.shots.map((s) => plain(s.voz)).join("\n");

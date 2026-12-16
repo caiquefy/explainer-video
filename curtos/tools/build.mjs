@@ -34,11 +34,12 @@ function hasAudioStream(file) {
 
 const { pos, opt } = parseArgs(process.argv.slice(2));
 if (!pos[0] || opt.help) {
-  console.log("Uso: node curtos/tools/build.mjs <filme> [--out x.mp4] [--fps 30] [--stills 1,5,10] [--rascunho [--sem-voz]]");
+  console.log("Uso: node curtos/tools/build.mjs <filme> [--out x.mp4] [--fps 30] [--stills 1,5,10] [--rascunho [--sem-voz]] [--canal <pasta>]");
   process.exit(pos[0] ? 0 : 1);
 }
 
-const { p, film, timing } = loadFilm(pos[0]);
+const { p, film, timing, cfg, canal, canalDir } = loadFilm(pos[0], { canal: opt.canal });
+console.log(`canal: ${canal ? `${cfg.nome || cfg.id} (${cfg.handle || "sem @"})` : "nenhum (padrões)"}`);
 const rascunho = !!opt.rascunho;
 const semVoz = !!opt["sem-voz"];
 const stillsOnly = typeof opt.stills === "string";
@@ -49,7 +50,7 @@ if (!stillsOnly && !semVoz) {
   if (!timing.take || !fs.existsSync(path.join(p.dir, timing.take))) die(`take ${timing.take} não está na pasta do filme. Rode voz.mjs de novo.`);
 }
 
-const { erros, avisos, times } = checkFilm(film, semVoz ? null : timing);
+const { erros, avisos, times } = checkFilm(film, semVoz ? null : timing, cfg);
 for (const a of avisos) console.log(`aviso: ${a}`);
 if (erros.length) {
   for (const e of erros) console.log(`ERRO: ${e}`);
@@ -64,13 +65,7 @@ const { launchHeadlessBrowser } = await import(path.join(REPO, "core/render/brow
 const { startStaticServer, resolvePythonBin } = await import(path.join(REPO, "core/render/server.mjs"));
 const { renderExplainer } = await import(path.join(REPO, "core/render/render-video.mjs"));
 
-const stage = prepareStage(p.dir, { semTiming: semVoz });
-if (rascunho && film.aprovado === true) {
-  // prévia sempre leva a marca d'água
-  const f = JSON.parse(fs.readFileSync(path.join(stage.dir, "film.json"), "utf-8"));
-  f.aprovado = false;
-  fs.writeFileSync(path.join(stage.dir, "film.json"), JSON.stringify(f));
-}
+const stage = prepareStage(p.dir, { semTiming: semVoz, cfg, film, rascunho });
 fs.mkdirSync(p.out, { recursive: true });
 
 try {
@@ -107,8 +102,8 @@ try {
   const mixArgs = [
     path.join(REPO, "core/audio/mix_master.py"),
     "--duration", String(times.dur),
-    "--bgm", film.musica || "editorial_pulse",
-    "--bgm-gain", String(film.musica_ganho ?? (semVoz ? 0.28 : 0.16)),
+    "--bgm", film.musica || cfg.musica,
+    "--bgm-gain", String(film.musica_ganho ?? (semVoz ? 0.28 : cfg.musica_ganho)),
     "--events-json", path.join(tmp, "events.json"),
     "--voice-offset", "0",
     "--out", mix,
@@ -121,7 +116,9 @@ try {
   }
   execFileSync(resolvePythonBin(), mixArgs, { stdio: ["ignore", "ignore", "inherit"] });
 
-  const outMp4 = path.resolve(opt.out || path.join(p.out, `${film.id}${rascunho ? "-rascunho" : ""}.mp4`));
+  // final de um canal com "saida" vai para <canal>/<saida>/<id>.mp4; o resto fica em <filme>/out/
+  const destDir = !rascunho && canalDir && cfg.saida ? path.resolve(canalDir, cfg.saida) : p.out;
+  const outMp4 = path.resolve(opt.out || path.join(destDir, `${film.id}${rascunho ? "-rascunho" : ""}.mp4`));
   const t0 = Date.now();
   console.log(`renderizando ${times.dur.toFixed(1)} s em 9:16…`);
   await renderExplainer({
@@ -138,7 +135,7 @@ try {
   const vol = meanVolumeDb(outMp4);
   if (vol == null || vol < -40) die(`o MP4 saiu praticamente mudo (${vol} dB): ${outMp4}`);
   if (!semVoz && fs.existsSync(p.srt)) fs.copyFileSync(p.srt, outMp4.replace(/\.mp4$/i, ".srt"));
-  console.log(JSON.stringify({ ok: true, out: outMp4, duracao: times.dur, volume_db: vol, rascunho, segundos: Math.round((Date.now() - t0) / 1000) }));
+  console.log(JSON.stringify({ ok: true, canal: cfg.id, out: outMp4, duracao: times.dur, volume_db: vol, rascunho, segundos: Math.round((Date.now() - t0) / 1000) }));
 } finally {
   stage.cleanup();
 }

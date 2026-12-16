@@ -50,12 +50,90 @@ export function filmPaths(dir) {
   };
 }
 
-export function loadFilm(dir) {
+/* ------------- canais ------------- */
+export const CANAL_PADRAO = {
+  id: "sem-canal",
+  nome: "",
+  handle: "",
+  idioma: "pt-BR",
+  musica: "editorial_pulse",
+  musica_ganho: 0.16,
+  cores: { fundo: "#0B1020", fundo2: "#1B2450", texto: "#F8FAFC", accent: "#FACC15", accent2: "#38BDF8" },
+  duracao: { ideal_min: 25, ideal_max: 40, limite: 60 },
+  legenda: { cps_aviso: 17, cps_erro: 21, max_caracteres: 40, aviso_caracteres: 30 },
+  gancho: { pergunta: true, max_palavras: 14 },
+  voz: { motor: "voicestudio", palavras_por_minuto: 240 },
+  fecho: null,
+  assinatura: true,
+  saida: null,
+};
+
+// Campos com tipo diferente do padrão (ex.: um canal.json de outro sistema com "duracao": 30)
+// são ignorados com aviso, para não quebrar as checagens.
+function deepMerge(a, b, where = "canal") {
+  if (b == null) return a;
+  const isObj = (x) => typeof x === "object" && x !== null && !Array.isArray(x);
+  if (a !== null && a !== undefined && isObj(a) !== isObj(b)) {
+    console.error(`aviso: ${where} tem formato diferente do esperado; usando o padrão.`);
+    return a;
+  }
+  if (!isObj(a) || !isObj(b)) return b;
+  const out = { ...a };
+  for (const [k, v] of Object.entries(b)) out[k] = k in a ? deepMerge(a[k], v, `${where}.${k}`) : v;
+  return out;
+}
+
+/** Procura canal.json: --canal explícito, campo "canal" do film.json, ou subindo pastas a partir do filme. */
+export function findCanal(filmDir, explicit = null, film = null) {
+  const tryDir = (d) => {
+    const f = path.join(d, "canal.json");
+    return fs.existsSync(f) ? { dir: d, file: f } : null;
+  };
+  if (explicit) {
+    const abs = path.resolve(explicit);
+    const hit = abs.endsWith(".json") ? (fs.existsSync(abs) ? { dir: path.dirname(abs), file: abs } : null) : tryDir(abs);
+    if (!hit) die(`canal.json não encontrado em ${abs}`);
+    return hit;
+  }
+  if (film && film.canal) {
+    const hit = tryDir(path.resolve(filmDir, film.canal));
+    if (hit) return hit;
+  }
+  let d = path.resolve(filmDir);
+  for (let i = 0; i < 4; i++) {
+    const hit = tryDir(d);
+    if (hit) return hit;
+    const up = path.dirname(d);
+    if (up === d) break;
+    d = up;
+  }
+  return null;
+}
+
+export function loadCanal(hit) {
+  if (!hit) return { dir: null, file: null, canal: null, cfg: structuredClone(CANAL_PADRAO) };
+  const canal = JSON.parse(fs.readFileSync(hit.file, "utf-8"));
+  return { ...hit, canal, cfg: deepMerge(structuredClone(CANAL_PADRAO), canal) };
+}
+
+/** O que o template recebe: film.json + o que vem do canal (cores, música, assinatura, ritmo). */
+export function stageFilm(film, cfg) {
+  return {
+    ...film,
+    cores: { ...cfg.cores, ...(film.cores || {}) },
+    musica: film.musica || cfg.musica,
+    assinatura: cfg.assinatura === false ? "" : typeof cfg.assinatura === "string" ? cfg.assinatura : cfg.handle || "",
+    wps: (cfg.voz?.palavras_por_minuto || 240) / 60,
+  };
+}
+
+export function loadFilm(dir, { canal: explicit = null } = {}) {
   const p = filmPaths(dir);
   if (!fs.existsSync(p.film)) die(`não achei ${p.film}. Crie com: node curtos/tools/novo.mjs ${dir}`);
   const film = JSON.parse(fs.readFileSync(p.film, "utf-8"));
   const timing = fs.existsSync(p.timing) ? JSON.parse(fs.readFileSync(p.timing, "utf-8")) : null;
-  return { p, film, timing };
+  const c = loadCanal(findCanal(p.dir, explicit, film));
+  return { p, film, timing, canal: c.canal, canalDir: c.dir, cfg: c.cfg };
 }
 
 export function saveJson(file, data) {
@@ -68,6 +146,10 @@ export function contentHash(film) {
   return crypto.createHash("sha1").update(JSON.stringify(core)).digest("hex").slice(0, 12);
 }
 
+export function slug(s) {
+  return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+}
+
 export function plain(s) {
   return String(s || "").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
 }
@@ -77,14 +159,14 @@ export function wordCount(s) {
 }
 
 /** Tempos das cenas: do timing.json (take real) ou estimados pelo ritmo do Narrador. */
-export function shotTimes(film, timing) {
+export function shotTimes(film, timing, wps = WPS) {
   const shots = film.shots || [];
   if (timing && Array.isArray(timing.shots) && timing.shots.length === shots.length) {
     return { real: true, dur: timing.duracao, shots: timing.shots.map((s) => ({ ini: s.ini, fim: s.fim })) };
   }
   let t = 0;
   const out = shots.map((s) => {
-    const d = Math.max(1.6, wordCount(s.voz) / WPS + 0.25);
+    const d = Math.max(1.6, wordCount(s.voz) / wps + 0.25);
     const r = { ini: t, fim: t + d };
     t += d;
     return r;
@@ -238,11 +320,14 @@ export function wordsToSrt(words, { maxWords = 6, maxChars = 32 } = {}) {
 }
 
 /* ------------- palco temporário: template + film.json + timing.json ------------- */
-export function prepareStage(filmDir, { semTiming = false } = {}) {
+export function prepareStage(filmDir, { semTiming = false, cfg = CANAL_PADRAO, film = null, rascunho = false } = {}) {
   const p = filmPaths(filmDir);
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "curtos-palco-"));
   fs.copyFileSync(TEMPLATE_HTML, path.join(tmp, "index.html"));
-  fs.copyFileSync(p.film, path.join(tmp, "film.json"));
+  const raw = film || JSON.parse(fs.readFileSync(p.film, "utf-8"));
+  const staged = stageFilm(raw, cfg);
+  if (rascunho) staged.aprovado = false; // prévia sempre leva a marca d'água
+  fs.writeFileSync(path.join(tmp, "film.json"), JSON.stringify(staged));
   if (!semTiming && fs.existsSync(p.timing)) fs.copyFileSync(p.timing, path.join(tmp, "timing.json"));
   return { dir: tmp, html: path.join(tmp, "index.html"), cleanup: () => fs.rmSync(tmp, { recursive: true, force: true }) };
 }

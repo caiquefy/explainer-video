@@ -14,12 +14,13 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import {
   parseArgs, die, loadFilm, saveJson, contentHash, plain, wordCount, shotTimes,
-  CPS_AVISO, CPS_ERRO, VISUAIS, prepareStage, CURTOS_ROOT,
+  VISUAIS, prepareStage, CURTOS_ROOT, CANAL_PADRAO,
 } from "./lib.mjs";
 
 const NUM_PALAVRAS = /\b(\d|dez|vinte|trinta|quarenta|cinquenta|sessenta|setenta|oitenta|noventa|cem|cento|duzent|trezent|quatrocent|quinhent|seiscent|setecent|oitocent|novecent|mil|milh|bilh|trilh|metade|dobro|triplo|por ?cento|porcento|%)/i;
 
-export function checkFilm(film, timing) {
+export function checkFilm(film, timing, cfg = CANAL_PADRAO) {
+  const L = cfg.legenda, Dur = cfg.duracao, G = cfg.gancho;
   const erros = [];
   const avisos = [];
   const shots = film.shots || [];
@@ -28,25 +29,25 @@ export function checkFilm(film, timing) {
   const fontes = new Map((film.fontes || []).map((f) => [f.id, f]));
   for (const f of film.fontes || []) {
     if (!f.id) erros.push("fonte sem id");
-    if (!/^https?:\/\//.test(f.url || "")) erros.push(`fonte "${f.id}" sem URL`);
+    if (!/^https?:\/\/[^/\s]+\.[^/\s]+/.test(f.url || "") || /\.\.\./.test(f.url)) erros.push(`fonte "${f.id}" sem URL de verdade`);
   }
-  const times = shotTimes(film, timing);
+  const times = shotTimes(film, timing, (cfg.voz?.palavras_por_minuto || 240) / 60);
   const first = shots[0];
-  if (first && !/\?/.test(first.voz || "")) avisos.push("cena 1: o gancho não é uma pergunta");
-  if (first && wordCount(first.voz) > 14) avisos.push(`cena 1: gancho com ${wordCount(first.voz)} palavras (ideal até ~12, cabe em ~3 s)`);
+  if (first && G.pergunta && !/\?/.test(first.voz || "")) avisos.push("cena 1: o gancho não é uma pergunta");
+  if (first && wordCount(first.voz) > G.max_palavras) avisos.push(`cena 1: gancho com ${wordCount(first.voz)} palavras (máx. ${G.max_palavras} neste canal)`);
 
   shots.forEach((s, i) => {
     const n = `cena ${i + 1}`;
     if (!plain(s.voz)) erros.push(`${n}: sem "voz"`);
     if (!plain(s.legenda)) erros.push(`${n}: sem "legenda"`);
     const leg = plain(s.legenda);
-    if (leg.length > 40) erros.push(`${n}: legenda com ${leg.length} caracteres (máx. 40)`);
-    else if (leg.length > 30) avisos.push(`${n}: legenda com ${leg.length} caracteres (ideal até 30)`);
+    if (leg.length > L.max_caracteres) erros.push(`${n}: legenda com ${leg.length} caracteres (máx. ${L.max_caracteres})`);
+    else if (leg.length > L.aviso_caracteres) avisos.push(`${n}: legenda com ${leg.length} caracteres (ideal até ${L.aviso_caracteres})`);
     const dur = times.shots[i].fim - times.shots[i].ini;
     const cps = leg.length / Math.max(0.1, dur);
     const tag = times.real ? "" : " (estimado, sem take)";
-    if (cps > CPS_ERRO) erros.push(`${n}: legenda rápida demais, ${cps.toFixed(1)} caracteres/s em ${dur.toFixed(2)} s${tag}`);
-    else if (cps > CPS_AVISO) avisos.push(`${n}: legenda ${cps.toFixed(1)} caracteres/s em ${dur.toFixed(2)} s${tag}`);
+    if (cps > L.cps_erro) erros.push(`${n}: legenda rápida demais, ${cps.toFixed(1)} caracteres/s em ${dur.toFixed(2)} s${tag}`);
+    else if (cps > L.cps_aviso) avisos.push(`${n}: legenda ${cps.toFixed(1)} caracteres/s em ${dur.toFixed(2)} s${tag}`);
     const tipo = s.visual?.tipo || "titulo";
     if (!VISUAIS.has(tipo)) erros.push(`${n}: visual "${tipo}" não existe (${[...VISUAIS].join(", ")})`);
     const temDado = NUM_PALAVRAS.test(plain(s.voz)) || NUM_PALAVRAS.test(leg) || tipo === "numero" || tipo === "comparacao";
@@ -54,8 +55,8 @@ export function checkFilm(film, timing) {
     if (temDado && !s.fonte) erros.push(`${n}: tem número/dado e não tem "fonte"`);
   });
 
-  if (times.dur > 60) erros.push(`duração ${times.dur.toFixed(1)} s (máx. 60)`);
-  else if (times.dur < 20 || times.dur > 45) avisos.push(`duração ${times.dur.toFixed(1)} s (ideal 25–40 s)`);
+  if (times.dur > Dur.limite) erros.push(`duração ${times.dur.toFixed(1)} s (máx. ${Dur.limite})`);
+  else if (times.dur < Dur.ideal_min || times.dur > Dur.ideal_max) avisos.push(`duração ${times.dur.toFixed(1)} s (ideal ${Dur.ideal_min}–${Dur.ideal_max} s)`);
   if (film.aprovado === true && film.aprovado_hash && film.aprovado_hash !== contentHash(film)) {
     erros.push("film.json mudou depois da aprovação: rode de novo com --aprovar");
   }
@@ -85,10 +86,10 @@ ${(film.fontes || []).map((f) => `- ${f.titulo || f.id}: ${f.url}`).join("\n") |
   fs.writeFileSync(p.storyboardMd, md);
 }
 
-async function contactSheet(p, film, times) {
+async function contactSheet(p, film, times, cfg) {
   const { launchHeadlessBrowser } = await import(path.join(CURTOS_ROOT, "../core/render/browser.mjs"));
   const { startStaticServer } = await import(path.join(CURTOS_ROOT, "../core/render/server.mjs"));
-  const stage = prepareStage(p.dir);
+  const stage = prepareStage(p.dir, { cfg, film });
   const browser = await launchHeadlessBrowser();
   const srv = await startStaticServer({ rootDir: stage.dir });
   fs.mkdirSync(p.out, { recursive: true });
@@ -127,16 +128,17 @@ const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve
 if (isMain) {
   const { pos, opt } = parseArgs(process.argv.slice(2));
   if (!pos[0] || opt.help) {
-    console.log("Uso: node curtos/tools/storyboard.mjs <pasta-do-filme> [--png] [--aprovar]");
+    console.log("Uso: node curtos/tools/storyboard.mjs <pasta-do-filme> [--png] [--aprovar] [--canal <pasta-do-canal>]");
     process.exit(pos[0] ? 0 : 1);
   }
-  const { p, film, timing } = loadFilm(pos[0]);
-  const { erros, avisos, times } = checkFilm(film, timing);
+  const { p, film, timing, cfg, canal } = loadFilm(pos[0], { canal: opt.canal });
+  console.log(`canal: ${canal ? `${cfg.nome || cfg.id} (${cfg.handle || "sem @"})` : "nenhum (padrões)"}`);
+  const { erros, avisos, times } = checkFilm(film, timing, cfg);
   writeStoryboardMd(p, film, times);
   for (const a of avisos) console.log(`aviso: ${a}`);
   for (const e of erros) console.log(`ERRO: ${e}`);
   console.log(`${film.shots.length} cenas, ${times.dur.toFixed(1)} s${times.real ? " (take)" : " (estimado)"}, ${erros.length} erro(s), ${avisos.length} aviso(s). Tabela: ${p.storyboardMd}`);
-  if (opt.png) console.log(`folha de contato: ${await contactSheet(p, film, times)}`);
+  if (opt.png) console.log(`folha de contato: ${await contactSheet(p, film, times, cfg)}`);
   if (opt.aprovar) {
     if (erros.length) die("não aprovei: corrija os erros primeiro.");
     film.aprovado = true;

@@ -8,7 +8,10 @@ a trilha e os efeitos, com o volume final em -14 LUFS).
 ```
 curtos/
   template/index.html   layout vertical desenhado num canvas, tudo em função de t
-  tools/novo.mjs        cria a pasta de um filme
+  canais/_modelo/       modelo de canal.json
+  tools/novo-canal.mjs  cria a pasta de um canal (canal.json, filmes/, videos/)
+  tools/canais.mjs      painel: canais e situação de cada filme
+  tools/novo.mjs        cria a pasta de um filme (dentro de um canal ou avulso)
   tools/storyboard.mjs  confere o roteiro, gera storyboard.md e a folha de contato, aprova
   tools/voz.mjs         adaptador do VoiceStudio: take + words.json -> timing.json + legendas.srt
   tools/build.mjs       render final do MP4 (para com erro em vez de sair mudo)
@@ -16,26 +19,60 @@ curtos/
   exemplo/ceu-azul/     filme de exemplo ("Por que o céu é azul?")
 ```
 
+## Vários canais
+
+Cada canal é uma pasta com um `canal.json` (identidade e regras) e os filmes dentro dela.
+Assim dá para tocar quantos canais quiser com a mesma ferramenta:
+
+```
+canais/                       # em qualquer lugar do PC
+  explica-ai/
+    canal.json                # cores, @, voz, fecho, música, limites de legenda e duração
+    filmes/ceu-azul/          # film.json, take, timing.json, legendas.srt, out/
+    videos/ceu-azul.mp4       # MP4 final (campo "saida" do canal)
+  outro-canal/
+    canal.json
+    ...
+```
+
+O filme acha o canal sozinho, subindo as pastas até um `canal.json`. Também dá para apontar com
+`--canal <pasta>` em qualquer comando, ou com `"canal": "<caminho>"` no film.json. O que vem do canal:
+
+- **cores, música, ganho da música**: o `film.json` pode sobrescrever em um vídeo específico;
+- **assinatura**: o @ do canal aparece pequeno no topo direito (`"assinatura": false` desliga, ou um texto próprio);
+- **fecho**: a última cena que `novo.mjs` já coloca em todo filme novo do canal;
+- **limites**: caracteres/s da legenda, tamanho da legenda, duração ideal e máxima, regra do gancho;
+- **voz**: perfil e seed do VoiceStudio e o ritmo (palavras/min), usado na estimativa antes do take;
+- **saída**: a pasta onde o MP4 final é gravado (o rascunho fica sempre em `filmes/<id>/out/`).
+
+Um campo do canal.json com formato diferente do esperado (por exemplo um canal.json de outro
+sistema com `"duracao": 30`) é ignorado com aviso e o padrão é usado.
+
 ## Passo a passo
 
 ```sh
 npm install                      # playwright-core + three; precisa de ffmpeg e python3 com numpy, scipy e pillow
-node curtos/tools/novo.mjs ~/filmes/meu-tema
+node curtos/tools/novo-canal.mjs ~/canais/meu-canal --nome "Meu Canal" --handle @meucanal   # uma vez por canal
+node curtos/tools/novo.mjs --canal ~/canais/meu-canal "Meu tema"                            # -> filmes/meu-tema/
+F=~/canais/meu-canal/filmes/meu-tema
 
-# 1. Roteiro e storyboard (edite film.json)
-node curtos/tools/storyboard.mjs ~/filmes/meu-tema --png     # até 0 erros; olhe out/storyboard.png
-node curtos/tools/storyboard.mjs ~/filmes/meu-tema --aprovar # trava o conteúdo aprovado
+# 1. Roteiro e storyboard (edite $F/film.json)
+node curtos/tools/storyboard.mjs $F --png     # até 0 erros; olhe out/storyboard.png
+node curtos/tools/storyboard.mjs $F --aprovar # trava o conteúdo aprovado
 
 # 2. Voz (VoiceStudio, no PC)
-node curtos/tools/voz.mjs ~/filmes/meu-tema --script         # texto do take -> roteiro.txt
-#   VoiceStudio: POST /v1/audio/speech com o texto inteiro, num único take -> take.mp3
+node curtos/tools/voz.mjs $F --script         # texto do take -> roteiro.txt
+#   VoiceStudio: POST /v1/audio/speech com o texto inteiro, num único take, voz do canal.json -> take.mp3
 #   VoiceStudio: POST /v1/audio/transcriptions (verbose_json, timestamp_granularities=word, language pt) -> words.json
-node curtos/tools/voz.mjs ~/filmes/meu-tema --take take.mp3 --words words.json
-node curtos/tools/storyboard.mjs ~/filmes/meu-tema           # agora com os tempos reais da voz
+node curtos/tools/voz.mjs $F --take take.mp3 --words words.json
+node curtos/tools/storyboard.mjs $F           # agora com os tempos reais da voz
 
 # 3. Render
-node curtos/tools/build.mjs ~/filmes/meu-tema --stills 1,8,15   # quadros soltos para conferir
-node curtos/tools/build.mjs ~/filmes/meu-tema                    # out/<id>.mp4 + out/<id>.srt
+node curtos/tools/build.mjs $F --stills 1,8,15   # quadros soltos para conferir
+node curtos/tools/build.mjs $F                    # <canal>/videos/<id>.mp4 + .srt
+
+# Painel
+node curtos/tools/canais.mjs ~/canais            # rascunho / aprovado / com voz / pronto, por canal
 ```
 
 Prévia sem aprovação: `build.mjs <filme> --rascunho` (sai com a marca RASCUNHO). Prévia sem voz,
@@ -46,11 +83,11 @@ só com trilha: `--rascunho --sem-voz`.
 - Não existe `timing.json` ou take, ou seja, o filme não tem narração. Vídeo mudo nunca sai como final.
 - O volume médio do take está abaixo de -45 dB, ou o MP4 final saiu sem áudio ou mudo.
 - O storyboard tem erro:
-  - legenda acima de 21 caracteres/s (o aviso começa em 17) ou com mais de 40 caracteres;
+  - legenda acima de 21 caracteres/s (o aviso começa em 17) ou com mais de 40 caracteres (valores do padrão; o canal pode mudar);
   - cena com número ou dado (dígito, "mil", "por cento", visual `numero`/`comparacao`) sem `fonte`;
-  - fonte sem URL;
+  - fonte sem URL de verdade (o `https://...` do modelo não conta);
   - visual que não existe;
-  - mais de 60 s.
+  - mais que o limite de duração do canal (60 s no padrão).
 - `film.json` não está aprovado, ou mudou depois da aprovação (o conteúdo aprovado é guardado por hash).
 
 Avisos (não travam): o gancho não é uma pergunta, o gancho tem mais de 14 palavras, a duração
@@ -63,6 +100,8 @@ está fora de 25 a 40 s, a legenda passa de 30 caracteres.
   "id": "ceu-azul",                 // minúsculas e hífen; vira o nome do MP4
   "titulo": "Por que o céu é azul?",
   "aprovado": false,                // storyboard.mjs --aprovar muda para true
+  "canal": "../..",                 // opcional; sem isso o canal é achado subindo as pastas
+  // cores e musica são opcionais: sem elas, valem as do canal
   "musica": "editorial_pulse",      // editorial_pulse | minimal_pad | cyber_grid | docu_drone | bento_warm | finance_drive | none
   "cores": { "fundo": "#0A1230", "fundo2": "#1E3A8A", "texto": "#F8FAFC", "accent": "#FACC15", "accent2": "#38BDF8" },
   "fontes": [{ "id": "nasa", "curto": "NASA Space Place", "titulo": "...", "url": "https://..." }],

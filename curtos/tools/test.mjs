@@ -3,7 +3,8 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { CURTOS_ROOT, normTokens, numeroPorExtenso, align, wordsToSrt, contentHash } from "./lib.mjs";
+import os from "node:os";
+import { CURTOS_ROOT, normTokens, numeroPorExtenso, align, wordsToSrt, contentHash, loadCanal, stageFilm, findCanal } from "./lib.mjs";
 import { checkFilm } from "./storyboard.mjs";
 import { buildTiming } from "./voz.mjs";
 
@@ -56,6 +57,25 @@ assert.deepEqual(normTokens("40%"), ["quarenta", "por", "cento"]);
   assert.ok(r.dur < t + 1, "alucinação no fim não pode esticar o vídeo");
   const srt = wordsToSrt(r.words.map((w) => ({ w: w.w, ini: w.ini, fim: w.fim, shot: w.shot })));
   assert.match(srt, /setecentos e cinquenta/);
+}
+
+// canais: regras do canal mudam as checagens; formato estranho cai no padrão
+{
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "curtos-canal-"));
+  const modelo = JSON.parse(fs.readFileSync(path.join(CURTOS_ROOT, "canais/_modelo/canal.json"), "utf-8"));
+  fs.writeFileSync(path.join(tmp, "canal.json"), JSON.stringify({ ...modelo, legenda: { cps_erro: 5 }, duracao: 30, cores: { accent: "#22C55E" } }));
+  fs.mkdirSync(path.join(tmp, "filmes", "x"), { recursive: true });
+  const hit = findCanal(path.join(tmp, "filmes", "x"));
+  assert.equal(hit.dir, tmp, "acha o canal.json subindo a partir do filme");
+  const { cfg } = loadCanal(hit);
+  assert.equal(cfg.legenda.cps_erro, 5);
+  assert.equal(cfg.legenda.max_caracteres, 40, "campos não informados vêm do padrão");
+  assert.equal(typeof cfg.duracao, "object", "duracao numérica é ignorada");
+  assert.ok(checkFilm(film, null, cfg).erros.some((e) => /rápida demais/.test(e)));
+  const st = stageFilm({ ...film, cores: undefined }, cfg);
+  assert.equal(st.cores.accent, "#22C55E");
+  assert.equal(st.assinatura, modelo.handle);
+  fs.rmSync(tmp, { recursive: true, force: true });
 }
 
 // align simples
