@@ -37,6 +37,7 @@ const cv = document.getElementById("c");
 const ctx = cv.getContext("2d");
 
 let FILM = null, SHOTS = [], DUR = 10, COLORS = null;
+const PASSE = new URLSearchParams(location.search).get("passe") || ""; // "", "limpo" ou "profundidade"
 let MUNDO = null; // cena 3D do filme (film.json > "mundo3d": "mundo.js"), desenhada no canvas #gl por baixo
 
 function clamp(v, a = 0, b = 1) { return Math.max(a, Math.min(b, v)); }
@@ -452,7 +453,8 @@ function render(t) {
   const p = i === 0 ? clamp(0.45 + sp / 0.8) : clamp(sp / Math.min(1.4, Math.max(0.3, s.fim - s.ini)));
   if (MUNDO) {
     ctx.clearRect(0, 0, W, H);
-    MUNDO.render(t, i, s, sp);
+    MUNDO.render(t, i, s, sp, { passe: PASSE });
+    if (PASSE) return; // passes para IA (?passe=limpo|profundidade): só a cena 3D, sem legenda nem 2D
   } else {
     drawBackground(t, i);
   }

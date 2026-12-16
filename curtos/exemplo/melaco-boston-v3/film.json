@@ -1,0 +1,134 @@
+{
+  "id": "melaco-boston-v3",
+  "titulo": "A onda de melaço de Boston (versão jovem)",
+  "aprovado": false,
+  "energia": "alta",
+  "legenda_modo": "palavras",
+  "musica": "cyber_grid",
+  "cores": {
+    "fundo": "#12061F",
+    "fundo2": "#3B0764",
+    "texto": "#FFFFFF",
+    "accent": "#FF9F1C",
+    "accent2": "#00E5FF"
+  },
+  "fontes": [
+    {
+      "id": "wiki",
+      "curto": "Wikipedia",
+      "titulo": "Great Molasses Flood — Wikipedia (data, tanque, onda, vítimas, frio, cheiro)",
+      "url": "https://en.wikipedia.org/wiki/Great_Molasses_Flood"
+    }
+  ],
+  "shots": [
+    {
+      "voz": "Imagina ser atropelado por uma onda… de melaço.",
+      "legenda": "Uma onda de <em>MELAÇO</em>",
+      "visual": {
+        "tipo": "3d"
+      },
+      "sfx": "riser",
+      "ia": "a towering glossy dark brown molasses wave about to crash over a man in a 1919 coat and hat standing in a snowy street, viscous syrup with shiny highlights"
+    },
+    {
+      "voz": "Isso aconteceu de verdade. Boston, 1919.",
+      "legenda": "Boston, <em>1919</em>",
+      "visual": {
+        "tipo": "3d"
+      },
+      "fonte": "wiki",
+      "sfx": "impact",
+      "ia": "aerial view of 1919 Boston harbor neighborhood, brick rooftops covered in snow, a huge round steel storage tank near the waterfront"
+    },
+    {
+      "voz": "No meio da cidade tinha um tanque gigante de melaço.",
+      "legenda": "Um tanque <em>gigante</em>",
+      "visual": {
+        "tipo": "3d"
+      },
+      "sfx": "whoosh",
+      "ia": "snowy cobblestone street leading to a giant riveted steel molasses tank, 1919 delivery truck, elevated railway"
+    },
+    {
+      "voz": "Ele vazava tanto que pintaram ele de marrom, pra ninguém perceber.",
+      "legenda": "Pintaram de <em>marrom</em>",
+      "visual": {
+        "tipo": "3d"
+      },
+      "fonte": "wiki",
+      "sfx": "pop",
+      "ia": "close-up of a huge brown painted riveted steel tank, dark molasses leaking and dripping down the seams"
+    },
+    {
+      "voz": "Até que, num dia de inverno estranhamente quente, os rebites estouraram como tiros de metralhadora.",
+      "legenda": "Os rebites <em>estouraram</em>",
+      "visual": {
+        "tipo": "3d"
+      },
+      "fonte": "wiki",
+      "sfx": "impact",
+      "ia": "the giant steel tank bursting apart, steel plates flying, rivets shooting out, an explosion of thick brown molasses"
+    },
+    {
+      "voz": "Uma onda de quase oito metros desceu a rua a 56 km/h.",
+      "legenda": "<em>8 m</em> a <em>56 km/h</em>",
+      "visual": {
+        "tipo": "3d"
+      },
+      "fonte": "wiki",
+      "sfx": "whoosh",
+      "ia": "a massive wave of glossy brown molasses rushing down a narrow brick street, lifting a 1919 truck"
+    },
+    {
+      "voz": "Arrancou prédios do chão e jogou um caminhão no mar.",
+      "legenda": "Prédios <em>arrancados</em>",
+      "visual": {
+        "tipo": "3d"
+      },
+      "fonte": "wiki",
+      "sfx": "impact",
+      "ia": "molasses flood tearing brick buildings off their foundations, a twisted elevated railway, a truck tumbling"
+    },
+    {
+      "voz": "Mas o pior veio depois: com o frio, o melaço endureceu como cola.",
+      "legenda": "Endureceu como <em>cola</em>",
+      "visual": {
+        "tipo": "3d"
+      },
+      "fonte": "wiki",
+      "sfx": "whoosh",
+      "ia": "the molasses flood cooling and thickening into a sticky dark brown sludge covering the snowy street, cold blue light"
+    },
+    {
+      "voz": "Quem caiu não conseguiu sair. 21 pessoas morreram.",
+      "legenda": "<em>21</em> mortos",
+      "visual": {
+        "tipo": "3d"
+      },
+      "fonte": "wiki",
+      "ia": "a man stuck waist-deep in hardened molasses, dark gloomy mood, grief"
+    },
+    {
+      "voz": "E por décadas, nos dias quentes, o bairro inteiro ainda cheirava a melaço.",
+      "legenda": "Cheiro por <em>décadas</em>",
+      "visual": {
+        "tipo": "3d"
+      },
+      "fonte": "wiki",
+      "sfx": "shimmer",
+      "ia": "Boston street decades later on a hot summer day, brick buildings, warm light, faint brown stains on the street"
+    },
+    {
+      "voz": "Segue pra mais histórias que parecem mentira.",
+      "legenda": "Isso <em>Aconteceu</em>",
+      "visual": {
+        "tipo": "titulo",
+        "texto": "Isso <em>Aconteceu</em>"
+      },
+      "sfx": "pop"
+    }
+  ],
+  "mundo3d": "mundo.js",
+  "ia_estilo": "cinematic photorealistic film still, Boston North End, January 1919, overcast winter light, red brick buildings, cobblestone street with snow, period clothing, 35mm film grain, dramatic, highly detailed",
+  "ia_negativo": "cartoon, low poly, 3d render, plastic, text, watermark, blurry, deformed, extra limbs, modern cars"
+}
