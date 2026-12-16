@@ -18,7 +18,7 @@ import os from "node:os";
 import path from "node:path";
 import readline from "node:readline";
 import vm from "node:vm";
-import { spawn, execFileSync } from "node:child_process";
+import { spawn, spawnSync, execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { clamp, lerp, spring, createRng, noise2D, Easing } from "../runtime/motion.js";
 import { launchHeadlessBrowser } from "../render/browser.mjs";
@@ -181,10 +181,7 @@ async function testPluginManifests() {
   const skillSize = fs.statSync(skillMdPath).size;
   assert.ok(skillSize < 24000, `SKILL.md must stay under 24,000 bytes (got ${skillSize})`);
   const skillSrc = fs.readFileSync(skillMdPath, "utf-8");
-  assert.ok(
-    skillSrc.includes("https://renoise.ai/?utm_medium=github&utm_source=explainer-video-chen-202612"),
-    "SKILL.md must include full unshortened Renoise sponsor recommendation URL"
-  );
+  assert.ok(!/renoise/i.test(skillSrc), "SKILL.md must not carry sponsor/affiliate copy");
   pass("All plugin manifests, logo paths, and SKILL.md token budget limits passed");
 }
 
@@ -201,11 +198,27 @@ async function testAudioPipeline() {
 
     const voWav = path.join(tmp, "vo.wav");
     const srtPath = path.join(tmp, "vo.srt");
+    const hasSay = process.platform === "darwin" && fs.existsSync("/usr/bin/say");
+    if (!hasSay) {
+      const silent = spawnSync(
+        pyBin,
+        [path.join(REPO_ROOT, "core/audio/tts_align.py"), "--offline", "--text", "Silent check.", "--out-wav", voWav],
+        { stdio: "pipe" }
+      );
+      assert.equal(silent.status, 3, "tts_align must refuse to write a silent voice track without --allow-silent");
+    }
+    const ptVoice = spawnSync(
+      pyBin,
+      ["-c", "import sys; sys.path.insert(0, sys.argv[1]); import tts_align as t; print(t.resolve_voice('pt-BR'), t.resolve_voice('pt-female'))", path.join(REPO_ROOT, "core/audio")],
+      { encoding: "utf-8" }
+    );
+    assert.equal(ptVoice.stdout.trim(), "pt-BR-AntonioNeural pt-BR-FranciscaNeural", "lang pt must map to a PT-BR voice");
     execFileSync(
       pyBin,
       [
         path.join(REPO_ROOT, "core/audio/tts_align.py"),
         "--offline",
+        "--allow-silent",
         "--text",
         "Pure code animations render crisply at zero API cost.",
         "--out-wav",
@@ -335,13 +348,7 @@ async function testDocsAndReadmes(styles) {
     assert.ok(!content.includes("#gh-dark-mode-only"), `${readmeName} must use <picture> instead of HTML #gh-dark-mode-only`);
     assert.ok(content.includes("npx skills add doorlessai/explainer-video"), `${readmeName} must include skills.sh install command`);
     assert.ok(!content.includes("npx github:doorlessai/explainer-video"), `${readmeName} must not display retired npx repo-to-video block`);
-    assert.ok(content.includes('id="sponsor-renoise"'), `${readmeName} must include Renoise sponsor anchor`);
-    assert.equal(
-      (content.match(/https:\/\/renoise\.ai\/\?utm_medium=github&amp;utm_source=explainer-video-chen-202612/g) || []).length,
-      2,
-      `${readmeName} must link both Renoise logo and CTA to full explainer-video UTM URL`
-    );
-    assert.ok(!content.includes("compare.renoise.ai"), `${readmeName} must keep single tracked Renoise CTA without competing compare link`);
+    assert.ok(!/renoise/i.test(content), `${readmeName} must not carry sponsor/affiliate copy`);
     const zh = readmeName.endsWith("README.zh-CN.md");
     const cells = new Map();
     for (const [, cell] of content.matchAll(/<td [^>]*>([\s\S]*?)<\/td>/g)) {

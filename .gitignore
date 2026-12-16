@@ -10,3 +10,10 @@ renders/
 tmp/
 *.tmp.*
 .env
+
+# curtos/: artefatos gerados por filme (o exemplo versiona só o film.json)
+curtos/exemplo/*/take.*
+curtos/exemplo/*/timing.json
+curtos/exemplo/*/legendas.srt
+curtos/exemplo/*/roteiro.txt
+curtos/exemplo/*/storyboard.md

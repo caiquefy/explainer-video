@@ -135,22 +135,6 @@ Milyonlarca aboneli YouTube kanallarının imza 3D ve hareketli grafik estetiği
 
 ---
 
-<!-- project-sponsor:start -->
-<a id="project-sponsor"></a>
-
-#### Sponsorlar · [Bu projeyi destekleyin ↗](https://telegram.me/CrazyKaomei)
-
-<table>
-<tr>
-<td width="140" align="center" valign="middle"><a id="sponsor-renoise"></a><a href="https://renoise.ai/?utm_medium=github&amp;utm_source=explainer-video-chen-202612"><img src="https://doorlessai.github.io/explainer-video/readme/sponsors/renoise.png" alt="Renoise" width="64"><br><strong>Renoise</strong></a></td>
-<td><p>Gerçekçi görüntüler, yapay zekâ sunucular veya ürün reklamları mı lazım? Bir referans ya da fikir bırakın: en iyi yapay zekâ video modelleri tek abonelikte, tutarlı karakterlerle Renoise AI’da.</p><p>Cutting Room altyazı ve sesi web, mobil veya MCP ile Claude Code / Codex üzerinde dakikalar içinde otomatik kurgular — 1080p video saniyesi 0,033 $’dan başlar.</p><p>🔥 <strong>Advanced yıllık planda sınırlı süre %79 indirim — günde 1,40 $’ın altında, yeni üyelere popüler modellerde sınırsız üretim.</strong> <a href="https://renoise.ai/?utm_medium=github&amp;utm_source=explainer-video-chen-202612">Sınırsız Üretim + %79 İndirimi Aç&nbsp;→</a></p></td>
-</tr>
-</table>
-
-<!-- project-sponsor:end -->
-
----
-
 <a id="quick-start"></a>
 
 ## Hızlı Başlangıç

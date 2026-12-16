@@ -1,0 +1,248 @@
+/**
+ * curtos/tools/lib.mjs — utilidades do fluxo de vídeos curtos PT-BR.
+ */
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import crypto from "node:crypto";
+import { fileURLToPath } from "node:url";
+
+export const CURTOS_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+export const TEMPLATE_HTML = path.join(CURTOS_ROOT, "template", "index.html");
+
+export const WPS = 4.0; // ~240 palavras/min (Narrador do VoiceStudio)
+export const CPS_AVISO = 17;
+export const CPS_ERRO = 21;
+export const VISUAIS = new Set(["titulo", "numero", "comparacao", "lista", "emoji", "seta"]);
+
+export function parseArgs(argv) {
+  const pos = [];
+  const opt = {};
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a.startsWith("--")) {
+      const k = a.slice(2);
+      const nxt = argv[i + 1];
+      if (nxt !== undefined && !nxt.startsWith("--")) {
+        opt[k] = nxt;
+        i++;
+      } else opt[k] = true;
+    } else pos.push(a);
+  }
+  return { pos, opt };
+}
+
+export function die(msg, code = 1) {
+  console.error(`ERRO: ${msg}`);
+  process.exit(code);
+}
+
+export function filmPaths(dir) {
+  const abs = path.resolve(dir);
+  return {
+    dir: abs,
+    film: path.join(abs, "film.json"),
+    timing: path.join(abs, "timing.json"),
+    srt: path.join(abs, "legendas.srt"),
+    roteiro: path.join(abs, "roteiro.txt"),
+    storyboardMd: path.join(abs, "storyboard.md"),
+    out: path.join(abs, "out"),
+  };
+}
+
+export function loadFilm(dir) {
+  const p = filmPaths(dir);
+  if (!fs.existsSync(p.film)) die(`não achei ${p.film}. Crie com: node curtos/tools/novo.mjs ${dir}`);
+  const film = JSON.parse(fs.readFileSync(p.film, "utf-8"));
+  const timing = fs.existsSync(p.timing) ? JSON.parse(fs.readFileSync(p.timing, "utf-8")) : null;
+  return { p, film, timing };
+}
+
+export function saveJson(file, data) {
+  fs.writeFileSync(file, JSON.stringify(data, null, 2) + "\n");
+}
+
+/** Conteúdo que, se mudar depois da aprovação, exige aprovar de novo. */
+export function contentHash(film) {
+  const core = { shots: film.shots, fontes: film.fontes, cores: film.cores, musica: film.musica };
+  return crypto.createHash("sha1").update(JSON.stringify(core)).digest("hex").slice(0, 12);
+}
+
+export function plain(s) {
+  return String(s || "").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+}
+
+export function wordCount(s) {
+  return plain(s).split(/\s+/).filter(Boolean).length;
+}
+
+/** Tempos das cenas: do timing.json (take real) ou estimados pelo ritmo do Narrador. */
+export function shotTimes(film, timing) {
+  const shots = film.shots || [];
+  if (timing && Array.isArray(timing.shots) && timing.shots.length === shots.length) {
+    return { real: true, dur: timing.duracao, shots: timing.shots.map((s) => ({ ini: s.ini, fim: s.fim })) };
+  }
+  let t = 0;
+  const out = shots.map((s) => {
+    const d = Math.max(1.6, wordCount(s.voz) / WPS + 0.25);
+    const r = { ini: t, fim: t + d };
+    t += d;
+    return r;
+  });
+  return { real: false, dur: t + 0.6, shots: out };
+}
+
+/* ------------- texto PT-BR: normalização e números por extenso ------------- */
+const UNI = ["zero", "um", "dois", "tres", "quatro", "cinco", "seis", "sete", "oito", "nove", "dez", "onze", "doze", "treze", "quatorze", "quinze", "dezesseis", "dezessete", "dezoito", "dezenove"];
+const DEZ = ["", "", "vinte", "trinta", "quarenta", "cinquenta", "sessenta", "setenta", "oitenta", "noventa"];
+const CEM = ["", "cento", "duzentos", "trezentos", "quatrocentos", "quinhentos", "seiscentos", "setecentos", "oitocentos", "novecentos"];
+
+function ate999(n) {
+  if (n === 100) return "cem";
+  const parts = [];
+  const c = Math.floor(n / 100), r = n % 100;
+  if (c) parts.push(CEM[c]);
+  if (r) {
+    if (r < 20) parts.push(UNI[r]);
+    else {
+      const d = Math.floor(r / 10), u = r % 10;
+      parts.push(u ? `${DEZ[d]} e ${UNI[u]}` : DEZ[d]);
+    }
+  }
+  return parts.join(" e ") || "zero";
+}
+
+export function numeroPorExtenso(n) {
+  n = Math.floor(Math.abs(n));
+  if (n < 1000) return ate999(n);
+  if (n < 1_000_000) {
+    const m = Math.floor(n / 1000), r = n % 1000;
+    const head = m === 1 ? "mil" : `${ate999(m)} mil`;
+    if (!r) return head;
+    return `${head}${r < 100 || r % 100 === 0 ? " e " : " "}${ate999(r)}`;
+  }
+  return String(n);
+}
+
+export function normTokens(word) {
+  let s = String(word || "").toLowerCase();
+  s = s.normalize("NFD").replace(/[̀-ͯ]/g, "");
+  // 1.500 / 1,5 -> dígitos por extenso
+  s = s.replace(/(\d)[.](\d{3})\b/g, "$1$2");
+  s = s.replace(/\d+(?:,\d+)?/g, (m) => {
+    const [a, b] = m.split(",");
+    return ` ${numeroPorExtenso(Number(a))}${b ? ` virgula ${numeroPorExtenso(Number(b))}` : ""} `;
+  });
+  s = s.replace(/%/g, " por cento ");
+  return s.split(/[^a-z0-9]+/).filter(Boolean);
+}
+
+/* ------------- leitura do words.json do VoiceStudio (verbose_json) ------------- */
+export function readWords(file) {
+  const raw = JSON.parse(fs.readFileSync(file, "utf-8"));
+  let words = [];
+  if (Array.isArray(raw)) words = raw;
+  else if (Array.isArray(raw.words) && raw.words.length) words = raw.words;
+  else if (Array.isArray(raw.segments)) words = raw.segments.flatMap((s) => s.words || []);
+  const out = [];
+  for (const w of words) {
+    const text = w.word ?? w.text ?? w.w ?? "";
+    const start = Number(w.start ?? w.ini);
+    const end = Number(w.end ?? w.fim ?? start);
+    if (!Number.isFinite(start)) continue;
+    out.push({ text: String(text).trim(), start, end: Number.isFinite(end) ? end : start });
+  }
+  if (!out.length) die(`${file} não tem palavras com tempo (esperado verbose_json com timestamp_granularities=word).`);
+  return out;
+}
+
+function lev(a, b) {
+  if (a === b) return 0;
+  const m = a.length, n = b.length;
+  if (!m || !n) return Math.max(m, n);
+  let prev = Array.from({ length: n + 1 }, (_, j) => j);
+  for (let i = 1; i <= m; i++) {
+    const cur = [i];
+    for (let j = 1; j <= n; j++) {
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+    prev = cur;
+  }
+  return prev[n];
+}
+
+function tokenCost(a, b) {
+  if (a === b) return 0;
+  const d = lev(a, b);
+  const ratio = d / Math.max(a.length, b.length);
+  return ratio <= 0.34 ? 0.4 : 1.2;
+}
+
+/**
+ * Alinha o roteiro (tokens com índice de palavra) aos tokens transcritos (com tempo).
+ * Needleman–Wunsch; devolve para cada token do roteiro o índice do token transcrito (ou -1).
+ */
+export function align(scriptToks, heardToks) {
+  const m = scriptToks.length, n = heardToks.length;
+  const GAP = 1;
+  const D = Array.from({ length: m + 1 }, () => new Float64Array(n + 1));
+  const B = Array.from({ length: m + 1 }, () => new Uint8Array(n + 1));
+  for (let i = 1; i <= m; i++) { D[i][0] = i * GAP; B[i][0] = 1; }
+  for (let j = 1; j <= n; j++) { D[0][j] = j * GAP * 0.5; B[0][j] = 2; } // ruído antes da fala custa menos
+  for (let i = 1; i <= m; i++) {
+    for (let j = 1; j <= n; j++) {
+      const diag = D[i - 1][j - 1] + tokenCost(scriptToks[i - 1].tok, heardToks[j - 1].tok);
+      const up = D[i - 1][j] + GAP;
+      const left = D[i][j - 1] + (i === m ? GAP * 0.3 : GAP); // sobra no fim (alucinação do Whisper) custa pouco
+      if (diag <= up && diag <= left) { D[i][j] = diag; B[i][j] = 0; }
+      else if (up <= left) { D[i][j] = up; B[i][j] = 1; }
+      else { D[i][j] = left; B[i][j] = 2; }
+    }
+  }
+  const map = new Array(m).fill(-1);
+  let i = m, j = n;
+  while (i > 0 || j > 0) {
+    const b = i > 0 && j > 0 ? B[i][j] : i > 0 ? 1 : 2;
+    if (b === 0) {
+      if (tokenCost(scriptToks[i - 1].tok, heardToks[j - 1].tok) < 1) map[i - 1] = j - 1;
+      i--; j--;
+    } else if (b === 1) i--;
+    else j--;
+  }
+  return map;
+}
+
+/* ------------- legendas SRT ------------- */
+function srtTime(sec) {
+  const ms = Math.max(0, Math.round(sec * 1000));
+  const h = Math.floor(ms / 3600000), m = Math.floor((ms % 3600000) / 60000), s = Math.floor((ms % 60000) / 1000);
+  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")},${String(ms % 1000).padStart(3, "0")}`;
+}
+
+export function wordsToSrt(words, { maxWords = 6, maxChars = 32 } = {}) {
+  const cues = [];
+  let buf = [];
+  const flush = () => {
+    if (!buf.length) return;
+    cues.push({ ini: buf[0].ini, fim: Math.max(buf[buf.length - 1].fim, buf[0].ini + 0.5), text: buf.map((w) => w.w).join(" ") });
+    buf = [];
+  };
+  for (const w of words) {
+    const len = buf.map((x) => x.w).join(" ").length + w.w.length + 1;
+    if (buf.length && (buf.length >= maxWords || len > maxChars || w.shot !== buf[0].shot)) flush();
+    buf.push(w);
+    if (/[.!?…]$/.test(w.w)) flush();
+  }
+  flush();
+  return cues.map((c, i) => `${i + 1}\n${srtTime(c.ini)} --> ${srtTime(c.fim)}\n${c.text}\n`).join("\n");
+}
+
+/* ------------- palco temporário: template + film.json + timing.json ------------- */
+export function prepareStage(filmDir, { semTiming = false } = {}) {
+  const p = filmPaths(filmDir);
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "curtos-palco-"));
+  fs.copyFileSync(TEMPLATE_HTML, path.join(tmp, "index.html"));
+  fs.copyFileSync(p.film, path.join(tmp, "film.json"));
+  if (!semTiming && fs.existsSync(p.timing)) fs.copyFileSync(p.timing, path.join(tmp, "timing.json"));
+  return { dir: tmp, html: path.join(tmp, "index.html"), cleanup: () => fs.rmSync(tmp, { recursive: true, force: true }) };
+}

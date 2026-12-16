@@ -1,0 +1,91 @@
+{
+  "id": "ceu-azul",
+  "titulo": "Por que o céu é azul?",
+  "aprovado": false,
+  "musica": "editorial_pulse",
+  "cores": {
+    "fundo": "#0A1230",
+    "fundo2": "#1E3A8A",
+    "texto": "#F8FAFC",
+    "accent": "#FACC15",
+    "accent2": "#38BDF8"
+  },
+  "fontes": [
+    {
+      "id": "nasa",
+      "curto": "NASA Space Place",
+      "titulo": "Why Is the Sky Blue? — NASA Space Place",
+      "url": "https://spaceplace.nasa.gov/blue-sky/"
+    },
+    {
+      "id": "noaa",
+      "curto": "NOAA SciJinks",
+      "titulo": "Why Is the Sky Blue? — NOAA SciJinks",
+      "url": "https://scijinks.gov/blue-sky/"
+    }
+  ],
+  "shots": [
+    {
+      "voz": "Se a luz do Sol é branca, por que o céu é azul?",
+      "legenda": "Por que o céu é <em>azul</em>?",
+      "visual": { "tipo": "emoji", "emoji": "☀️" },
+      "sfx": "whoosh"
+    },
+    {
+      "voz": "A luz branca é uma mistura de todas as cores.",
+      "legenda": "Branco = <em>todas</em> as cores",
+      "visual": { "tipo": "lista", "itens": ["Vermelho", "Verde", "Azul"] },
+      "fonte": "nasa",
+      "sfx": "pop"
+    },
+    {
+      "voz": "E cada cor viaja numa onda de tamanho diferente.",
+      "legenda": "Cada cor, uma <em>onda</em>",
+      "visual": { "tipo": "emoji", "emoji": "🌊" },
+      "fonte": "nasa"
+    },
+    {
+      "voz": "A onda do vermelho tem uns setecentos e cinquenta nanômetros.",
+      "legenda": "Vermelho: onda <em>longa</em>",
+      "visual": { "tipo": "numero", "valor": 750, "unidade": "nanômetros", "rotulo": "luz <em>vermelha</em>" },
+      "fonte": "noaa",
+      "sfx": "data_tick"
+    },
+    {
+      "voz": "A do azul, só uns quatrocentos.",
+      "legenda": "Azul: onda <em class=\"key2\">curta</em>",
+      "visual": { "tipo": "comparacao", "itens": [
+        { "rotulo": "Vermelho", "valor": 750, "texto": "750 nm", "cor": "#F87171" },
+        { "rotulo": "Azul", "valor": 400, "texto": "400 nm", "cor": "#38BDF8" }
+      ] },
+      "fonte": "noaa",
+      "sfx": "pop"
+    },
+    {
+      "voz": "Quando a luz bate no ar, as ondas curtas se espalham muito mais.",
+      "legenda": "Onda curta se <em>espalha</em>",
+      "visual": { "tipo": "seta", "de": "Sol", "de_emoji": "☀️", "para": "Ar", "para_emoji": "💨" },
+      "fonte": "nasa",
+      "sfx": "whoosh"
+    },
+    {
+      "voz": "Por isso o azul chega no seu olho vindo do céu inteiro.",
+      "legenda": "Azul vem do céu <em class=\"key2\">todo</em>",
+      "visual": { "tipo": "seta", "de": "Céu", "de_emoji": "🌌", "para": "Você", "para_emoji": "👀" },
+      "fonte": "nasa"
+    },
+    {
+      "voz": "E no pôr do sol, a luz atravessa mais ar, o azul se perde e sobra o vermelho.",
+      "legenda": "Pôr do sol: sobra o <em>vermelho</em>",
+      "visual": { "tipo": "emoji", "emoji": "🌇" },
+      "fonte": "nasa",
+      "sfx": "chime"
+    },
+    {
+      "voz": "Segue pra mais uma explicação rápida amanhã.",
+      "legenda": "Segue pra <em>mais</em>!",
+      "visual": { "tipo": "titulo", "texto": "Explica <em>Aí</em>", "emoji": "👉" },
+      "sfx": "pop"
+    }
+  ]
+}

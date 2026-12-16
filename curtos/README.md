@@ -1,0 +1,111 @@
+# curtos — vídeos curtos 9:16 em PT-BR
+
+Fluxo próprio do fork para vídeos de explicação de 25 a 40 s (TikTok, Reels e Shorts), narrados
+pelo **VoiceStudio**. É independente do Motion Educator: não usa nada dele e não mexe nele.
+Usa o motor deste repositório (`core/render` para gerar o MP4 e `core/audio/mix_master.py` para
+a trilha e os efeitos, com o volume final em -14 LUFS).
+
+```
+curtos/
+  template/index.html   layout vertical desenhado num canvas, tudo em função de t
+  tools/novo.mjs        cria a pasta de um filme
+  tools/storyboard.mjs  confere o roteiro, gera storyboard.md e a folha de contato, aprova
+  tools/voz.mjs         adaptador do VoiceStudio: take + words.json -> timing.json + legendas.srt
+  tools/build.mjs       render final do MP4 (para com erro em vez de sair mudo)
+  tools/test.mjs        testes rápidos (npm run test:curtos)
+  exemplo/ceu-azul/     filme de exemplo ("Por que o céu é azul?")
+```
+
+## Passo a passo
+
+```sh
+npm install                      # playwright-core + three; precisa de ffmpeg e python3 com numpy, scipy e pillow
+node curtos/tools/novo.mjs ~/filmes/meu-tema
+
+# 1. Roteiro e storyboard (edite film.json)
+node curtos/tools/storyboard.mjs ~/filmes/meu-tema --png     # até 0 erros; olhe out/storyboard.png
+node curtos/tools/storyboard.mjs ~/filmes/meu-tema --aprovar # trava o conteúdo aprovado
+
+# 2. Voz (VoiceStudio, no PC)
+node curtos/tools/voz.mjs ~/filmes/meu-tema --script         # texto do take -> roteiro.txt
+#   VoiceStudio: POST /v1/audio/speech com o texto inteiro, num único take -> take.mp3
+#   VoiceStudio: POST /v1/audio/transcriptions (verbose_json, timestamp_granularities=word, language pt) -> words.json
+node curtos/tools/voz.mjs ~/filmes/meu-tema --take take.mp3 --words words.json
+node curtos/tools/storyboard.mjs ~/filmes/meu-tema           # agora com os tempos reais da voz
+
+# 3. Render
+node curtos/tools/build.mjs ~/filmes/meu-tema --stills 1,8,15   # quadros soltos para conferir
+node curtos/tools/build.mjs ~/filmes/meu-tema                    # out/<id>.mp4 + out/<id>.srt
+```
+
+Prévia sem aprovação: `build.mjs <filme> --rascunho` (sai com a marca RASCUNHO). Prévia sem voz,
+só com trilha: `--rascunho --sem-voz`.
+
+## O que trava o build (código de saída diferente de 0)
+
+- Não existe `timing.json` ou take, ou seja, o filme não tem narração. Vídeo mudo nunca sai como final.
+- O volume médio do take está abaixo de -45 dB, ou o MP4 final saiu sem áudio ou mudo.
+- O storyboard tem erro:
+  - legenda acima de 21 caracteres/s (o aviso começa em 17) ou com mais de 40 caracteres;
+  - cena com número ou dado (dígito, "mil", "por cento", visual `numero`/`comparacao`) sem `fonte`;
+  - fonte sem URL;
+  - visual que não existe;
+  - mais de 60 s.
+- `film.json` não está aprovado, ou mudou depois da aprovação (o conteúdo aprovado é guardado por hash).
+
+Avisos (não travam): o gancho não é uma pergunta, o gancho tem mais de 14 palavras, a duração
+está fora de 25 a 40 s, a legenda passa de 30 caracteres.
+
+## film.json
+
+```jsonc
+{
+  "id": "ceu-azul",                 // minúsculas e hífen; vira o nome do MP4
+  "titulo": "Por que o céu é azul?",
+  "aprovado": false,                // storyboard.mjs --aprovar muda para true
+  "musica": "editorial_pulse",      // editorial_pulse | minimal_pad | cyber_grid | docu_drone | bento_warm | finance_drive | none
+  "cores": { "fundo": "#0A1230", "fundo2": "#1E3A8A", "texto": "#F8FAFC", "accent": "#FACC15", "accent2": "#38BDF8" },
+  "fontes": [{ "id": "nasa", "curto": "NASA Space Place", "titulo": "...", "url": "https://..." }],
+  "shots": [
+    {
+      "voz": "Se a luz do Sol é branca, por que o céu é azul?",   // fala, PT-BR coloquial
+      "legenda": "Por que o céu é <em>azul</em>?",               // frase-chave; <em> = cor 1, <em class=\"key2\"> = cor 2
+      "visual": { "tipo": "emoji", "emoji": "☀️" },
+      "fonte": "nasa",                                            // obrigatório quando a cena tem dado
+      "sfx": "whoosh"                                             // efeito no corte: whoosh, pop, chime, data_tick, impact, riser...
+    }
+  ]
+}
+```
+
+Visuais disponíveis:
+
+| tipo | campos |
+|---|---|
+| `titulo` | `texto` (aceita `<em>`), `emoji` |
+| `emoji` | `emoji`, `rotulo` |
+| `numero` | `valor`, `unidade`, `prefixo`, `casas`, `rotulo` (conta até o valor) |
+| `comparacao` | `titulo`, `itens: [{rotulo, valor, texto, cor}]` (barras, até 4) |
+| `lista` | `titulo`, `itens: ["...", ...]` (até 4) |
+| `seta` | `de`, `de_emoji`, `para`, `para_emoji`, `rotulo` (A → B) |
+
+## Layout 9:16
+
+- Tela 1080×1920.
+- Zona segura do TikTok: x de 70 a 930, y de 170 a 1500. A base e a lateral direita ficam livres para os botões e a descrição.
+- O visual da cena fica no centro, em torno de y=740.
+- A legenda fica em uma caixa em torno de y=1320, com no máximo 2 linhas, de 92 px (diminui até 62 px se precisar).
+- No topo ficam a barra de progresso e a linha "Fonte: …" das cenas que têm fonte.
+- A cena 1 já aparece pronta no quadro 0, que vira a capa do vídeo.
+- Sem `timing.json`, os tempos das cenas são estimados a 240 palavras/min, o ritmo do Narrador.
+
+## Adaptador do VoiceStudio (`voz.mjs`)
+
+- Lê o `words.json` em verbose_json, com `words[]` ou `segments[].words[]`. Ignora o campo `text`, que às vezes traz alucinação do Whisper no fim.
+- Alinha as palavras ouvidas com as do roteiro por programação dinâmica e tolera:
+  - números escritos em dígitos ("750" ⇄ "setecentos e cinquenta", "40%" ⇄ "quarenta por cento");
+  - acentos e palavras transcritas com erro;
+  - ruído antes ou depois da fala.
+- Cada cena começa 0,12 s antes da sua primeira palavra. O vídeo termina 0,8 s depois da última palavra do roteiro.
+- Se menos de 60% do roteiro bater com o take, ele para, porque o take provavelmente é de outro roteiro. `--forcar` grava assim mesmo.
+- `legendas.srt` usa o texto do roteiro, não o da transcrição, no ritmo da voz.
