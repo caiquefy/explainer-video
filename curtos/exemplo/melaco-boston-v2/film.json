@@ -1,0 +1,110 @@
+{
+  "id": "melaco-boston-v2",
+  "titulo": "A onda de melaço de Boston (versão jovem)",
+  "aprovado": false,
+  "energia": "alta",
+  "legenda_modo": "palavras",
+  "musica": "cyber_grid",
+  "cores": {
+    "fundo": "#12061F",
+    "fundo2": "#3B0764",
+    "texto": "#FFFFFF",
+    "accent": "#FF9F1C",
+    "accent2": "#00E5FF"
+  },
+  "fontes": [
+    {
+      "id": "wiki",
+      "curto": "Wikipedia",
+      "titulo": "Great Molasses Flood — Wikipedia (data, tanque, onda, vítimas, frio, cheiro)",
+      "url": "https://en.wikipedia.org/wiki/Great_Molasses_Flood"
+    }
+  ],
+  "shots": [
+    {
+      "voz": "Essa onda de quase oito metros não era de água.",
+      "legenda": "Onda de <em>8 metros</em>",
+      "visual": {
+        "tipo": "escala",
+        "altura": 7.6,
+        "unidade": "m",
+        "cor": "#B45309",
+        "referencias": [
+          { "emoji": "🧍", "altura": 1.7, "rotulo": "você" },
+          { "emoji": "🏠", "altura": 6, "rotulo": "casa" }
+        ]
+      },
+      "fonte": "wiki",
+      "sfx": "riser"
+    },
+    {
+      "voz": "Era melaço.",
+      "legenda": "Era <em>MELAÇO</em>",
+      "visual": { "tipo": "emoji", "emoji": "🫗" },
+      "sfx": "impact",
+      "sfx_ganho": 0.7
+    },
+    {
+      "voz": "Boston, mil novecentos e dezenove.",
+      "legenda": "Boston, <em>1919</em>",
+      "visual": { "tipo": "titulo", "texto": "Boston, <em>1919</em>", "emoji": "🏙️" },
+      "fonte": "wiki",
+      "sfx": "whoosh"
+    },
+    {
+      "voz": "Um tanque com oito milhões e setecentos mil litros estourou.",
+      "legenda": "<em>8,7 milhões</em> de litros",
+      "visual": { "tipo": "numero", "valor": 8.7, "casas": 1, "unidade": "milhões de litros", "rotulo": "num tanque só" },
+      "fonte": "wiki",
+      "sfx": "impact"
+    },
+    {
+      "voz": "E a onda desceu a rua a cinquenta e seis quilômetros por hora.",
+      "legenda": "<em>56 km/h</em>",
+      "visual": { "tipo": "seta", "de": "Tanque", "de_emoji": "🛢️", "para": "Rua", "para_emoji": "🏘️", "rotulo": "a <em>56 km/h</em>" },
+      "fonte": "wiki",
+      "sfx": "whoosh"
+    },
+    {
+      "voz": "Entortou os trilhos do trem e derrubou prédios.",
+      "legenda": "Trilhos <em>entortados</em>",
+      "visual": { "tipo": "lista", "itens": ["Trilhos do trem tortos", "Prédios no chão", "Cavalos arrastados"] },
+      "fonte": "wiki",
+      "sfx": "impact"
+    },
+    {
+      "voz": "Mas o pior: no frio, o melaço engrossou como cola.",
+      "legenda": "Virou <em class=\"key2\">COLA</em>",
+      "visual": { "tipo": "emoji", "emoji": "🥶", "rotulo": "engrossou no <em class=\"key2\">frio</em>" },
+      "fonte": "wiki",
+      "sfx": "glitch"
+    },
+    {
+      "voz": "Quem caía, ficava preso.",
+      "legenda": "Ficava <em>preso</em>",
+      "visual": { "tipo": "emoji", "emoji": "🆘" },
+      "fonte": "wiki",
+      "sfx": "impact"
+    },
+    {
+      "voz": "Vinte e uma pessoas morreram.",
+      "legenda": "<em>21</em> mortos",
+      "visual": { "tipo": "numero", "valor": 21, "rotulo": "mortos · <em>150</em> feridos" },
+      "fonte": "wiki",
+      "sfx": "data_tick"
+    },
+    {
+      "voz": "E o bairro ficou com cheiro de melaço por décadas.",
+      "legenda": "Cheiro por <em>décadas</em>",
+      "visual": { "tipo": "emoji", "emoji": "👃", "rotulo": "cheiro de melaço por <em>décadas</em>" },
+      "fonte": "wiki",
+      "sfx": "chime"
+    },
+    {
+      "voz": "Segue pra mais histórias reais!",
+      "legenda": "Segue pra <em>mais</em>!",
+      "visual": { "tipo": "titulo", "texto": "Isso <em>Aconteceu</em>", "emoji": "📜" },
+      "sfx": "pop"
+    }
+  ]
+}
