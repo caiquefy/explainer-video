@@ -321,21 +321,12 @@ const VISUALS = {
     // chão
     ctx.fillStyle = hexA(COLORS.texto, 0.25);
     ctx.fillRect(SAFE.left - 30, ground, SAFE.right - SAFE.left + 60, 6);
-    // referências (emoji na altura real)
-    const slots = refs.length;
-    refs.forEach((r, i) => {
-      const h = (Number(r.altura) || 1) * pxPorUnidade;
-      const x0 = SAFE.left + 110, x1 = SAFE.right - 230;
-      const x = slots === 1 ? x0 + 60 : x0 + ((x1 - x0) * i) / (slots - 1);
-      emoji(r.emoji || "🧍", x, ground - h / 2, h * 1.05, clamp(p / 0.2));
-      if (r.rotulo) plainText(r.rotulo, x, ground + 46, 38, hexA(COLORS.texto, 0.85), 700);
-    });
     // líquido / coluna subindo
     const H = alvo * pxPorUnidade * k;
     const top = ground - H;
     const col = v.cor || COLORS.accent;
     ctx.save();
-    ctx.globalAlpha = 0.88;
+    ctx.globalAlpha = 0.8;
     const g = ctx.createLinearGradient(0, top, 0, ground);
     g.addColorStop(0, col);
     g.addColorStop(1, hexA(col, 0.95));
@@ -350,6 +341,15 @@ const VISUALS = {
     ctx.closePath();
     ctx.fill();
     ctx.restore();
+    // referências (emoji na altura real)
+    const slots = refs.length;
+    refs.forEach((r, i) => {
+      const h = (Number(r.altura) || 1) * pxPorUnidade;
+      const x0 = SAFE.left + 110, x1 = SAFE.right - 230;
+      const x = slots === 1 ? x0 + 60 : x0 + ((x1 - x0) * i) / (slots - 1);
+      emoji(r.emoji || "🧍", x, ground - h / 2, h * 1.05, clamp(p / 0.2));
+      if (r.rotulo) plainText(r.rotulo, x, ground + 46, 38, hexA(COLORS.texto, 0.85), 700);
+    });
     // cota de altura
     if (k > 0.05) {
       const x = SAFE.right + 10;
@@ -382,7 +382,7 @@ function buildChunks(words) {
     if (/[.!?…,:;]$/.test(w.w)) flush();
   }
   flush();
-  return out.map((ws, i) => ({ ws, ini: ws[0].ini - 0.05, fim: i + 1 < out.length ? out[i + 1][0].ini - 0.05 : ws[ws.length - 1].fim + 0.6 }));
+  return out.map((ws, i) => ({ ws, ini: i === 0 ? 0 : ws[0].ini - 0.05, fim: i + 1 < out.length ? out[i + 1][0].ini - 0.05 : ws[ws.length - 1].fim + 0.6 }));
 }
 function drawKaraoke(t) {
   let c = null;
