@@ -280,7 +280,7 @@ export async function criar({ canvas, W, H }) {
     10(t, sp, d) {
       chao(GROUND);
       const a = Math.sin(sp * 8) * 0.4;
-      stick(860, GROUND, 0.95, { armL: 2.5, armR: -1.3 + a, elbow: -0.6 }, { hat: true });
+      stick(190, GROUND, 0.95, { armL: 2.5, armR: -1.3 + a, elbow: -0.6 }, { hat: true });
     },
     // 4 explosão do tanque
     4(t, sp, d) {
