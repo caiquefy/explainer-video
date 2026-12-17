@@ -28,6 +28,7 @@ ap.add_argument("--anim", action="store_true")
 ap.add_argument("--out", default="//render")
 ap.add_argument("--samples", type=int, default=64)
 ap.add_argument("--sem-nuvens", action="store_true")
+ap.add_argument("--engine", choices=["cycles", "eevee"], default="cycles")
 ap.add_argument("--save-blend", default="")
 ap.add_argument("--sem-render", action="store_true")
 args = ap.parse_args(argv)
@@ -134,6 +135,19 @@ cy.volume_bounces = 1
 tryset(cy, volume_step_rate=10.0, volume_preview_step_rate=10.0, volume_max_steps=96)
 cy.caustics_reflective = False
 cy.caustics_refractive = False
+
+if args.engine == "eevee":
+    for eng in ("BLENDER_EEVEE", "BLENDER_EEVEE_NEXT"):
+        try:
+            r.engine = eng
+            break
+        except Exception:
+            pass
+    ee = sc.eevee
+    tryset(ee, taa_render_samples=args.samples, use_raytracing=True, volumetric_start=50.0, volumetric_end=40000.0,
+           volumetric_tile_size="4", volumetric_samples=128, volumetric_shadow_samples=32, use_volumetric_shadows=True,
+           use_shadows=True)
+    print("[eevee]", r.engine)
 
 prefs = bpy.context.preferences.addons["cycles"].preferences
 for dev_type in ("OPTIX", "CUDA"):

@@ -15,6 +15,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { spawnSync } from "node:child_process";
 import { parseArgs, die, loadFilm, prepareStage, CURTOS_ROOT } from "./lib.mjs";
 
@@ -31,8 +32,8 @@ const LW = Number(opt.largura || 480), LH = Number(opt.altura || 832);
 const MAXQ = Number(opt["max-quadros"] || 81);
 const escolha = opt.cenas ? String(opt.cenas).split(",").map(Number) : null;
 
-const { launchHeadlessBrowser } = await import(path.join(REPO, "core/render/browser.mjs"));
-const { startStaticServer } = await import(path.join(REPO, "core/render/server.mjs"));
+const { launchHeadlessBrowser } = await import(pathToFileURL(path.join(REPO, "core/render/browser.mjs")).href);
+const { startStaticServer } = await import(pathToFileURL(path.join(REPO, "core/render/server.mjs")).href);
 
 const stage = prepareStage(p.dir, { semTiming: !timing, cfg, film, rascunho: true });
 const outDir = path.join(p.dir, "ia");

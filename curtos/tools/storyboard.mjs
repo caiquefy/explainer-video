@@ -11,6 +11,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import { pathToFileURL, fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
 import {
   parseArgs, die, loadFilm, saveJson, contentHash, plain, wordCount, shotTimes,
@@ -89,8 +90,8 @@ ${(film.fontes || []).map((f) => `- ${f.titulo || f.id}: ${f.url}`).join("\n") |
 }
 
 async function contactSheet(p, film, times, cfg) {
-  const { launchHeadlessBrowser } = await import(path.join(CURTOS_ROOT, "../core/render/browser.mjs"));
-  const { startStaticServer } = await import(path.join(CURTOS_ROOT, "../core/render/server.mjs"));
+  const { launchHeadlessBrowser } = await import(pathToFileURL(path.join(CURTOS_ROOT, "../core/render/browser.mjs")).href);
+  const { startStaticServer } = await import(pathToFileURL(path.join(CURTOS_ROOT, "../core/render/server.mjs")).href);
   const stage = prepareStage(p.dir, { cfg, film });
   const browser = await launchHeadlessBrowser();
   const srv = await startStaticServer({ rootDir: stage.dir });
@@ -126,7 +127,7 @@ async function contactSheet(p, film, times, cfg) {
   return out;
 }
 
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname);
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
 if (isMain) {
   const { pos, opt } = parseArgs(process.argv.slice(2));
   if (!pos[0] || opt.help) {

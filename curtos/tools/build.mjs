@@ -14,6 +14,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { execFileSync, spawnSync } from "node:child_process";
 import { parseArgs, die, loadFilm, prepareStage, CURTOS_ROOT, contentHash } from "./lib.mjs";
 import { checkFilm } from "./storyboard.mjs";
@@ -61,9 +62,9 @@ if (!rascunho && !stillsOnly) {
   if (film.aprovado_hash !== contentHash(film)) die("film.json mudou depois da aprovação. Aprove de novo.");
 }
 
-const { launchHeadlessBrowser } = await import(path.join(REPO, "core/render/browser.mjs"));
-const { startStaticServer, resolvePythonBin } = await import(path.join(REPO, "core/render/server.mjs"));
-const { renderExplainer } = await import(path.join(REPO, "core/render/render-video.mjs"));
+const { launchHeadlessBrowser } = await import(pathToFileURL(path.join(REPO, "core/render/browser.mjs")).href);
+const { startStaticServer, resolvePythonBin } = await import(pathToFileURL(path.join(REPO, "core/render/server.mjs")).href);
+const { renderExplainer } = await import(pathToFileURL(path.join(REPO, "core/render/render-video.mjs")).href);
 
 const stage = prepareStage(p.dir, { semTiming: semVoz, cfg, film, rascunho });
 fs.mkdirSync(p.out, { recursive: true });
