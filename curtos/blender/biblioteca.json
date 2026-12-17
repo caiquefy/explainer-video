@@ -220,6 +220,32 @@
       "data": "2026-12-17",
       "usado_em": [],
       "obs": "baixado para a cena melaco-gancho (teste interrompido; cena não montada)"
+    },
+    {
+      "id": "narrador-explica-ai",
+      "tipo": "voz",
+      "categoria": "narração",
+      "titulo": "Narrador do Explica Aí (referência de clonagem)",
+      "tags": [
+        "voz",
+        "narrador",
+        "pt-BR",
+        "explica aí",
+        "omnivoice"
+      ],
+      "resolucao": "24 kHz mono, 13,55 s",
+      "arquivos": {
+        "wav": "vozes/narrador-explica-ai/referencia.wav",
+        "texto": "vozes/narrador-explica-ai/referencia.txt",
+        "origem": "vozes/narrador-explica-ai/origem.txt"
+      },
+      "fonte": "recorte de canais/explica-ai/narracao/rastro-aviao-take.mp3 (voz Narrador 8e21bb98)",
+      "licenca": "próprio (voz gerada no VoiceStudio/OmniVoice, CC-BY-NC)",
+      "data": "2026-12-17",
+      "usado_em": [
+        "ceu-azul-blender"
+      ],
+      "perfil_voicestudio": "9ee0d091"
     }
   ]
 }
