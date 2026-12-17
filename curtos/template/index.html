@@ -38,7 +38,8 @@ const ctx = cv.getContext("2d");
 
 let FILM = null, SHOTS = [], DUR = 10, COLORS = null;
 const PASSE = new URLSearchParams(location.search).get("passe") || ""; // "", "limpo" ou "profundidade"
-let MUNDO = null; // cena 3D do filme (film.json > "mundo3d": "mundo.js"), desenhada no canvas #gl por baixo
+let MUNDO = null;
+let FUNDO = null; // film.json > fundo_video: quadros JPG do vídeo de fundo // cena 3D do filme (film.json > "mundo3d": "mundo.js"), desenhada no canvas #gl por baixo
 
 function clamp(v, a = 0, b = 1) { return Math.max(a, Math.min(b, v)); }
 function ease(x) { x = clamp(x); return 1 - Math.pow(1 - x, 3); }
@@ -455,6 +456,9 @@ function render(t) {
     ctx.clearRect(0, 0, W, H);
     MUNDO.render(t, i, s, sp, { passe: PASSE });
     if (PASSE) return; // passes para IA (?passe=limpo|profundidade): só a cena 3D, sem legenda nem 2D
+  } else if (FUNDO) {
+    // fundo em vídeo (ex.: renderizado no Blender), já extraído em quadros JPG pelo build
+    if (FUNDO.img) ctx.drawImage(FUNDO.img, 0, 0, W, H); else drawBackground(t, i);
   } else {
     drawBackground(t, i);
   }
@@ -469,7 +473,7 @@ function render(t) {
   ctx.translate(W / 2, VIS_CY);
   ctx.scale(sc, sc);
   ctx.translate(-W / 2, -VIS_CY);
-  const v = s.visual || (MUNDO ? { tipo: "3d" } : { tipo: "titulo", texto: s.legenda });
+  const v = s.visual || (MUNDO || FUNDO ? { tipo: "3d" } : { tipo: "titulo", texto: s.legenda });
   const vv = FILM.legenda_modo === "palavras" && WORDS.length ? { ...v, rotulo: undefined } : v;
   if (v.tipo !== "3d") (VISUALS[v.tipo] || VISUALS.titulo)(vv, p, sp);
   ctx.restore();
@@ -565,8 +569,28 @@ async function loadJson(url) {
     const mod = await import(`./${FILM.mundo3d}`);
     MUNDO = await mod.criar({ THREE, canvas: gl, W, H, cores: COLORS, shots: SHOTS, film: FILM });
   }
-  window.seekTo = (t) => render(t);
-  render(0);
+  if (FILM.fundo_frames) {
+    const ff = FILM.fundo_frames;
+    FUNDO = { img: null, idx: -1, cache: new Map() };
+    const carregar = (idx) => {
+      if (FUNDO.cache.has(idx)) return FUNDO.cache.get(idx);
+      const im = new Image();
+      im.src = ff.padrao.replace("%05d", String(idx).padStart(5, "0"));
+      const pr = im.decode().then(() => im, () => null);
+      FUNDO.cache.set(idx, pr);
+      if (FUNDO.cache.size > 90) FUNDO.cache.delete(FUNDO.cache.keys().next().value);
+      return pr;
+    };
+    window.seekTo = async (t) => {
+      const idx = Math.max(1, Math.min(ff.n, Math.round(clamp(t, 0, DUR) * ff.fps) + 1));
+      if (idx !== FUNDO.idx) { FUNDO.img = await carregar(idx); FUNDO.idx = idx; carregar(Math.min(ff.n, idx + 1)); }
+      render(t);
+    };
+    await window.seekTo(0);
+  } else {
+    window.seekTo = (t) => render(t);
+    render(0);
+  }
   window.READY = true;
 
   if (params.get("capture") !== "1") {

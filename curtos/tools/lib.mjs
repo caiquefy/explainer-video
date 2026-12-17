@@ -2,6 +2,7 @@
  * curtos/tools/lib.mjs — utilidades do fluxo de vídeos curtos PT-BR.
  */
 import fs from "node:fs";
+import { spawnSync } from "node:child_process";
 import os from "node:os";
 import path from "node:path";
 import crypto from "node:crypto";
@@ -369,6 +370,17 @@ export function prepareStage(filmDir, { semTiming = false, cfg = CANAL_PADRAO, f
   if (rascunho) staged.aprovado = false; // prévia sempre leva a marca d'água
   fs.writeFileSync(path.join(tmp, "film.json"), JSON.stringify(staged));
   if (!semTiming && fs.existsSync(p.timing)) fs.copyFileSync(p.timing, path.join(tmp, "timing.json"));
+  if (raw.fundo_video) {
+    // vídeo de fundo (ex.: Blender): vira quadros JPG a 30 qps que o template desenha por baixo de tudo
+    const src = path.resolve(p.dir, raw.fundo_video);
+    if (!fs.existsSync(src)) die(`fundo_video não encontrado: ${src}`);
+    const fdir = path.join(tmp, "fundo");
+    fs.mkdirSync(fdir);
+    const r = spawnSync("ffmpeg", ["-loglevel", "error", "-i", src, "-vf", "fps=30,scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920", "-q:v", "3", path.join(fdir, "f%05d.jpg")], { stdio: "inherit" });
+    if (r.status !== 0) die("ffmpeg falhou ao extrair o fundo_video");
+    staged.fundo_frames = { padrao: "fundo/f%05d.jpg", fps: 30, n: fs.readdirSync(fdir).length };
+    fs.writeFileSync(path.join(tmp, "film.json"), JSON.stringify(staged));
+  }
   if (raw.mundo3d) {
     // cena 3D do filme: o módulo do filme + three.js ao lado do index.html
     const mundo = path.join(p.dir, raw.mundo3d);
