@@ -1,7 +1,7 @@
 {
   "id": "concreto-romano",
   "titulo": "O concreto romano que se conserta sozinho",
-  "aprovado": false,
+  "aprovado": true,
   "energia": "alta",
   "legenda_modo": "palavras",
   "musica": "editorial_pulse",
@@ -158,5 +158,7 @@
       "cena": 7,
       "arquivo": "C:/Projetos IA/Biblioteca/tomadas/concreto-romano/t13-panteao-por-do-sol.mp4"
     }
-  ]
+  ],
+  "aprovado_hash": "e7fc18dcb75d",
+  "aprovado_em": "2026-12-17"
 }

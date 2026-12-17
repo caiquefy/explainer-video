@@ -17,9 +17,13 @@
 #   - cache: cada MP4 tem um <nome>.hash (script da tomada + comum.py + biblioteca.py + parametros);
 #     se nada mudou a tomada e pulada. -Forcar renderiza de novo mesmo assim.
 #   -SemLeve desliga o --leve e as tomadas a 8 qps (qualidade do modo rapido antigo).
+# Outros videos: -Video <id> procura os scripts em takes\<id>\ (se a pasta existir; senao -Pasta) e grava em
+#   Biblioteca\tomadas\<id>. -SemSubpasta grava o modo rapido direto em <Saida> (sem \rapido).
+#   -Lentas: so o ceu azul tem lista padrao; nos outros videos passe a lista (ex.: -Lentas t02-,t13-).
 [CmdletBinding(PositionalBinding = $false)]
 param(
   [string]$Video = "ceu-azul-blender",
+  [string]$Pasta = "",
   [string]$Saida = "C:\Projetos IA\Biblioteca\tomadas\$Video",   # MP4 nao entram no git
   [string]$Quadros = "$env:TEMP\takes-quadros",
   [string]$Blender = "C:\Projetos IA\Ferramentas\Blender 5.3\blender.exe",
@@ -28,13 +32,16 @@ param(
   [ValidateSet("realesr-animevideov3", "realesrgan-x4plus")][string]$Modelo = "realesr-animevideov3",
   [string]$Rife = "C:\Projetos IA\Ferramentas\rife-ncnn-vulkan\rife-ncnn-vulkan.exe",
   [string]$Esrgan = "C:\Projetos IA\Ferramentas\realesrgan-ncnn-vulkan\realesrgan-ncnn-vulkan.exe",
-  [string[]]$Lentas = @("t01-", "t06-", "t09-", "t10-"),
+  [string[]]$Lentas,
+  [switch]$SemSubpasta,
   [switch]$SemLeve,
   [switch]$Forcar,
   [Parameter(ValueFromRemainingArguments = $true)][string[]]$Nomes
 )
-if (-not $Nomes) { $Nomes = Get-ChildItem "$PSScriptRoot\t*.py" | Sort-Object Name | ForEach-Object BaseName }
-if ($Rapido) { $Saida = Join-Path $Saida "rapido"; $Quadros = "$Quadros-rapido" }
+if (-not $Pasta) { $Pasta = if (Test-Path "$PSScriptRoot\$Video") { "$PSScriptRoot\$Video" } else { $PSScriptRoot } }
+if (-not $PSBoundParameters.ContainsKey("Lentas")) { $Lentas = if ($Pasta -eq $PSScriptRoot) { @("t01-", "t06-", "t09-", "t10-") } else { @() } }
+if (-not $Nomes) { $Nomes = Get-ChildItem "$Pasta\t*.py" | Sort-Object Name | ForEach-Object BaseName }
+if ($Rapido) { if (-not $SemSubpasta) { $Saida = Join-Path $Saida "rapido" }; $Quadros = "$Quadros-$Video-rapido" }
 New-Item -ItemType Directory -Force $Saida | Out-Null
 $vinheta = "vignette=angle=PI/6,noise=alls=5:allf=t,format=yuv420p"
 $total = [Diagnostics.Stopwatch]::StartNew()
@@ -46,7 +53,7 @@ if (-not $Rapido) {
     $q = Join-Path $Quadros $n
     Limpar-Pasta $q
     $t = [Diagnostics.Stopwatch]::StartNew()
-    & $Blender -b --factory-startup -P "$PSScriptRoot\$n.py" -- --anim "$q\f_" 2>&1 | Select-String 'Traceback|^  File|\[ok\]' | ForEach-Object Line
+    & $Blender -b --factory-startup -P "$Pasta\$n.py" -- --anim "$q\f_" 2>&1 | Select-String 'Traceback|^  File|\[ok\]' | ForEach-Object Line
     $r = $t.Elapsed.TotalSeconds
     ffmpeg -y -loglevel error -framerate 24 -i "$q\f_%04d.png" -vf $vinheta `
       -c:v libx264 -preset slow -crf 16 -r 24 -movflags +faststart "$Saida\$n.mp4"
@@ -66,6 +73,8 @@ $codec = if ($nvenc) { "-c:v h264_nvenc -preset p6 -tune hq -rc vbr -cq 16 -b:v 
 
 function Get-Sha1([byte[]]$b) { ([Security.Cryptography.SHA1]::Create().ComputeHash($b) | ForEach-Object { $_.ToString("x2") }) -join "" }
 $baseBytes = [IO.File]::ReadAllBytes("$PSScriptRoot\comum.py") + [IO.File]::ReadAllBytes("$PSScriptRoot\..\biblioteca.py")
+# modulos auxiliares da pasta do video (ex.: concreto-romano\cr.py) tambem invalidam o cache
+if ($Pasta -ne $PSScriptRoot) { foreach ($aux in Get-ChildItem "$Pasta\*.py" | Where-Object { $_.Name -notlike "t*" } | Sort-Object Name) { $baseBytes += [IO.File]::ReadAllBytes($aux.FullName) } }
 
 $tarefas = @()
 foreach ($n in $Nomes) {
@@ -75,7 +84,7 @@ foreach ($n in $Nomes) {
   if ($Blur -ne "vetor") { $args_ += "--sem-blur" }
   if (-not $SemLeve) { $args_ += "--leve" }
   $param = "$VersaoPos|$Blur|$Modelo|$($args_ -join ' ')|$codec"
-  $hash = Get-Sha1 ([IO.File]::ReadAllBytes("$PSScriptRoot\$n.py") + $baseBytes + [Text.Encoding]::UTF8.GetBytes($param))
+  $hash = Get-Sha1 ([IO.File]::ReadAllBytes("$Pasta\$n.py") + $baseBytes + [Text.Encoding]::UTF8.GetBytes($param))
   $mp4 = "$Saida\$n.mp4"; $hf = "$Saida\$n.hash"
   if (-not $Forcar -and (Test-Path $mp4) -and (Test-Path $hf) -and ((Get-Content $hf -Raw).Trim() -eq $hash)) {
     "{0}  cache (nada mudou)" -f $n
@@ -91,7 +100,7 @@ if (-not $tarefas) { "tudo em cache: {0:N1} s" -f $total.Elapsed.TotalSeconds; r
 $lista = "$Quadros\lista.json"
 New-Item -ItemType Directory -Force $Quadros | Out-Null
 $itens = foreach ($t in $tarefas) {
-  @{ script = "$PSScriptRoot\$($t.Nome).py"; args = @("--anim", "$($t.Q)\entrada\f_") + $t.Args; marca = $t.Marca }
+  @{ script = "$Pasta\$($t.Nome).py"; args = @("--anim", "$($t.Q)\entrada\f_") + $t.Args; marca = $t.Marca }
 }
 ConvertTo-Json -InputObject @($itens) -Depth 5 | Out-File -Encoding utf8 $lista
 $logB = "$Quadros\blender.log"
