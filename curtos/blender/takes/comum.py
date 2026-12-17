@@ -9,6 +9,10 @@ Cada tomada (curtos/blender/takes/tNN-*.py) faz:
 e roda com:
     blender -b --factory-startup -P t01-....py -- --previa saida.png      (quadro do meio)
     blender -b --factory-startup -P t01-....py -- --anim pasta/f_         (72 quadros)
+    blender -b --factory-startup -P t01-....py -- --anim pasta/f_ --rapido
+        modo rapido: 540x960, so os quadros impares 1,3,...,73 (37 = 12 qps cobrindo os mesmos 3 s),
+        sem motion blur do Eevee e com Vector Blur no compositor (passe de vetor). Depois o
+        renderizar.ps1 -Rapido dobra para 24 qps com RIFE e amplia 2x com Real-ESRGAN.
 Vinheta e grao entram no ffmpeg (renderizar.py), igual para todas.
 """
 import bpy, sys, os, math, argparse
@@ -34,6 +38,7 @@ def _args():
     ap.add_argument("--ini", type=int, default=0)
     ap.add_argument("--fim", type=int, default=0)
     ap.add_argument("--sem-blur", action="store_true")
+    ap.add_argument("--rapido", action="store_true")
     return ap.parse_args(argv)
 
 
@@ -112,6 +117,14 @@ def iniciar(engine="eevee", amostras=64, look="AgX - Medium High Contrast", expo
                volumetric_shadow_samples=24, volumetric_start=0.1, volumetric_end=2000.0)
         tryset(ee, shadow_pool_size="1024")
         tryset(ee, ray_tracing_method="SCREEN")
+    a.vetor_blur = bool(a.args.rapido and motion_blur and not a.args.sem_blur)
+    if a.args.rapido:
+        r.resolution_x, r.resolution_y = 540, 960
+        sc.frame_step = 2                    # 1,3,...: 12 qps na mesma linha do tempo de 24 qps
+        sc.frame_end = QUADROS + 1           # ate 73 (o RIFE precisa do quadro final para interpolar o 72)
+        motion_blur = False                  # trocado pelo Vector Blur no compositor
+        sc.view_layers[0].use_pass_vector = a.vetor_blur
+        sc.view_layers[0].use_pass_z = a.vetor_blur
     r.use_motion_blur = motion_blur and not a.args.sem_blur
     tryset(r, motion_blur_shutter=0.5)
     vs = sc.view_settings
@@ -473,9 +486,43 @@ def brilho(a, tipo="FOG_GLOW", limiar=1.0, tamanho=7, forca=1.0, raios=None):
         print("[aviso] compositor:", e)
 
 
+# ---------------- vector blur (modo rapido) ----------------
+def vetor_blur(a, amostras=16, obturador=0.5):
+    """Motion blur no compositor a partir do passe de vetor. obturador 0.5 = o mesmo 180 graus do
+    motion blur do Eevee no modo normal (motion_blur_shutter=0.5); a velocidade do passe e medida na
+    linha do tempo de 24 qps, entao o pulo de quadros do modo rapido nao muda a quantidade de blur."""
+    sc = a.sc
+    try:
+        tree = getattr(sc, "compositing_node_group", None)
+        if tree is None:
+            tree = bpy.data.node_groups.new("Comp", "CompositorNodeTree")
+            sc.compositing_node_group = tree
+            tree.interface.new_socket("Image", in_out="OUTPUT", socket_type="NodeSocketColor")
+            rl = tree.nodes.new("CompositorNodeRLayers")
+            out = tree.nodes.new("NodeGroupOutput")
+            tree.links.new(rl.outputs["Image"], out.inputs[0])
+        rl = next(n for n in tree.nodes if n.bl_idname == "CompositorNodeRLayers")
+        vb = tree.nodes.new("CompositorNodeVecBlur")
+        vb.inputs["Samples"].default_value = amostras
+        vb.inputs["Shutter"].default_value = obturador
+        destinos = [l.to_socket for l in tree.links if l.from_socket == rl.outputs["Image"]]
+        for l in [l for l in tree.links if l.from_socket == rl.outputs["Image"]]:
+            tree.links.remove(l)
+        tree.links.new(rl.outputs["Image"], vb.inputs["Image"])
+        tree.links.new(rl.outputs["Depth"], vb.inputs["Depth"])
+        tree.links.new(rl.outputs["Vector"], vb.inputs["Speed"])
+        for d in destinos:
+            tree.links.new(vb.outputs["Image"], d)
+        print("[comp] vector blur ok")
+    except Exception as e:
+        print("[aviso] vector blur:", e)
+
+
 # ---------------- saida ----------------
 def finalizar(a, salvar_como=None):
     sc, args = a.sc, a.args
+    if getattr(a, "vetor_blur", False):
+        vetor_blur(a)
     if salvar_como:
         dest = os.path.join(str(bib.LIB), "cenas-base", "takes", f"{salvar_como}.blend")
         os.makedirs(os.path.dirname(dest), exist_ok=True)
