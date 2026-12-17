@@ -2,14 +2,14 @@
   "arquivo": "ceu-azul-blender-rascunho.mp4",
   "medidas": {
     "duracao": 27.0,
-    "mudancas": 11,
-    "intervalo_medio": 2.45,
-    "maior_trecho_parado": 11.2,
+    "mudancas": 10,
+    "intervalo_medio": 2.7,
+    "maior_trecho_parado": 10.8,
     "primeira_mudanca": 5.25,
-    "movimento": 4.5,
+    "movimento": 4.19,
     "movimento_2s": 2.88,
-    "brilho": 136.3,
-    "colorido": 45.6,
+    "brilho": 131.3,
+    "colorido": 50.3,
     "tem_audio": true,
     "lufs": -15.8,
     "inicio_voz": 0.0,
@@ -18,14 +18,16 @@
   },
   "tecnica": {
     "gancho": 7,
-    "ritmo": 7,
+    "ritmo": 5,
     "duracao": 10,
     "movimento": 7,
     "cor": 10,
     "audio": 10
   },
-  "nota_tecnica": 8.2,
-  "nota": 8.2,
-  "veredito": "potencial viral",
-  "dicas": []
+  "nota_tecnica": 7.7,
+  "nota": 7.7,
+  "veredito": "bom, ajustar",
+  "dicas": [
+    "Ritmo: muda a imagem a cada 2.7 s e fica 11 s sem mudar. Para jovem, corte a cada 1,5–2,5 s."
+  ]
 }
