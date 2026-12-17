@@ -5,13 +5,16 @@
       "id": "ceu-azul",
       "tipo": "cena",
       "categoria": "paisagem",
-      "titulo": "Mar com céu físico (meio-dia → pôr do sol)",
+      "titulo": "Mar com céu físico e nuvens volumétricas (meio-dia → pôr do sol, segue plano.json)",
       "tags": [
         "céu",
+        "horizonte",
         "mar",
-        "pôr do sol",
         "meio-dia",
-        "horizonte"
+        "nuvens",
+        "oceano",
+        "plano de câmera",
+        "pôr do sol"
       ],
       "resolucao": "1080x1920",
       "arquivos": {
@@ -23,7 +26,9 @@
       "data": "2026-12-17",
       "usado_em": [
         "ceu-azul"
-      ]
+      ],
+      "atualizado": "2026-12-17",
+      "obs": "~15 s por quadro na RTX 3060 (1080x1920, 64 amostras, nuvens volumétricas); --sem-nuvens ~3 s"
     },
     {
       "id": "snow_field_puresky",

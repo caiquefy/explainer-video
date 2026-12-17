@@ -14,6 +14,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
 import { parseArgs, die, loadFilm, saveJson, normTokens, readWords, align, wordsToSrt, plain, numerosEmAlgarismos } from "./lib.mjs";
 
@@ -93,7 +94,7 @@ export function buildTiming(film, heardWords, takeDur) {
 
 const round = (x) => Math.round(x * 1000) / 1000;
 
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname);
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
 if (isMain) {
   const { pos, opt } = parseArgs(process.argv.slice(2));
   if (!pos[0] || opt.help) {
