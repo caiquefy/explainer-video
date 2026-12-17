@@ -1,0 +1,220 @@
+{
+  "versao": 1,
+  "assets": [
+    {
+      "id": "ceu-azul",
+      "tipo": "cena",
+      "categoria": "paisagem",
+      "titulo": "Mar com céu físico (meio-dia → pôr do sol)",
+      "tags": [
+        "céu",
+        "mar",
+        "pôr do sol",
+        "meio-dia",
+        "horizonte"
+      ],
+      "resolucao": "1080x1920",
+      "arquivos": {
+        "blend": "cenas-base/ceu-azul.blend",
+        "script": "scripts/ceu_azul.py"
+      },
+      "fonte": "criado em código (curtos/blender/ceu_azul.py): Sky Texture + Ocean do Blender",
+      "licenca": "próprio",
+      "data": "2026-12-17",
+      "usado_em": [
+        "ceu-azul"
+      ]
+    },
+    {
+      "id": "snow_field_puresky",
+      "tipo": "hdri",
+      "categoria": "céu",
+      "titulo": "Snow Field (Pure Sky)",
+      "tags": [
+        "baixo contraste",
+        "céu",
+        "céu puro",
+        "externo",
+        "inverno",
+        "luz natural",
+        "manhã/tarde",
+        "natureza",
+        "nublado"
+      ],
+      "resolucao": "2k",
+      "arquivos": {
+        "hdr": "hdri/snow_field_puresky/snow_field_puresky_2k.hdr"
+      },
+      "fonte": "https://polyhaven.com/a/snow_field_puresky",
+      "licenca": "CC0",
+      "autores": [
+        "Jarod Guest",
+        "Sergej Majboroda"
+      ],
+      "data": "2026-12-17",
+      "usado_em": [],
+      "obs": "baixado para a cena melaco-gancho (teste interrompido; cena não montada)"
+    },
+    {
+      "id": "Melaco",
+      "tipo": "material",
+      "categoria": "líquido",
+      "titulo": "Melaco",
+      "tags": [
+        "melaço",
+        "líquido",
+        "brilhante",
+        "viscoso"
+      ],
+      "resolucao": "-",
+      "arquivos": {
+        "blend": "materiais/materiais-base.blend"
+      },
+      "fonte": "criado em código (curtos/blender/materiais_criar.py)",
+      "licenca": "próprio",
+      "data": "2026-12-17",
+      "usado_em": []
+    },
+    {
+      "id": "Paralelepipedo",
+      "tipo": "material",
+      "categoria": "pavimento",
+      "titulo": "Paralelepipedo",
+      "tags": [
+        "rua",
+        "paralelepípedo",
+        "chão"
+      ],
+      "resolucao": "-",
+      "arquivos": {
+        "blend": "materiais/materiais-base.blend"
+      },
+      "fonte": "criado em código (curtos/blender/materiais_criar.py)",
+      "licenca": "próprio",
+      "data": "2026-12-17",
+      "usado_em": []
+    },
+    {
+      "id": "Neve",
+      "tipo": "material",
+      "categoria": "terreno",
+      "titulo": "Neve",
+      "tags": [
+        "neve",
+        "inverno",
+        "branco"
+      ],
+      "resolucao": "-",
+      "arquivos": {
+        "blend": "materiais/materiais-base.blend"
+      },
+      "fonte": "criado em código (curtos/blender/materiais_criar.py)",
+      "licenca": "próprio",
+      "data": "2026-12-17",
+      "usado_em": []
+    },
+    {
+      "id": "Tijolo vermelho",
+      "tipo": "material",
+      "categoria": "tijolo",
+      "titulo": "Tijolo vermelho",
+      "tags": [
+        "tijolo",
+        "parede",
+        "prédio"
+      ],
+      "resolucao": "-",
+      "arquivos": {
+        "blend": "materiais/materiais-base.blend"
+      },
+      "fonte": "criado em código (curtos/blender/materiais_criar.py)",
+      "licenca": "próprio",
+      "data": "2026-12-17",
+      "usado_em": []
+    },
+    {
+      "id": "Agua do mar",
+      "tipo": "material",
+      "categoria": "água",
+      "titulo": "Agua do mar",
+      "tags": [
+        "água",
+        "mar",
+        "oceano",
+        "reflexo"
+      ],
+      "resolucao": "-",
+      "arquivos": {
+        "blend": "materiais/materiais-base.blend"
+      },
+      "fonte": "criado em código (curtos/blender/materiais_criar.py)",
+      "licenca": "próprio",
+      "data": "2026-12-17",
+      "usado_em": [
+        "ceu-azul"
+      ]
+    },
+    {
+      "id": "cobblestone_floor_01",
+      "tipo": "textura",
+      "categoria": "pavimento",
+      "titulo": "Cobblestone Floor 01",
+      "tags": [
+        "calçada",
+        "caminho",
+        "chão",
+        "construído",
+        "externo",
+        "paralelepípedo",
+        "rua",
+        "sujo"
+      ],
+      "resolucao": "1k",
+      "arquivos": {
+        "diff": "texturas/pavimento/cobblestone_floor_01/cobblestone_floor_01_diff_1k.jpg",
+        "nor_gl": "texturas/pavimento/cobblestone_floor_01/cobblestone_floor_01_nor_gl_1k.jpg",
+        "rough": "texturas/pavimento/cobblestone_floor_01/cobblestone_floor_01_rough_1k.jpg",
+        "disp": "texturas/pavimento/cobblestone_floor_01/cobblestone_floor_01_disp_1k.jpg"
+      },
+      "fonte": "https://polyhaven.com/a/cobblestone_floor_01",
+      "licenca": "CC0",
+      "autores": [
+        "Rob Tuytel"
+      ],
+      "data": "2026-12-17",
+      "usado_em": [],
+      "obs": "baixado para a cena melaco-gancho (teste interrompido; cena não montada)"
+    },
+    {
+      "id": "red_brick_03",
+      "tipo": "textura",
+      "categoria": "tijolo",
+      "titulo": "Red Brick 03",
+      "tags": [
+        "1919",
+        "construído",
+        "externo",
+        "limpo",
+        "parede",
+        "prédio",
+        "tijolo",
+        "vermelho"
+      ],
+      "resolucao": "1k",
+      "arquivos": {
+        "diff": "texturas/tijolo/red_brick_03/red_brick_03_diff_1k.jpg",
+        "nor_gl": "texturas/tijolo/red_brick_03/red_brick_03_nor_gl_1k.jpg",
+        "rough": "texturas/tijolo/red_brick_03/red_brick_03_rough_1k.jpg",
+        "disp": "texturas/tijolo/red_brick_03/red_brick_03_disp_1k.jpg"
+      },
+      "fonte": "https://polyhaven.com/a/red_brick_03",
+      "licenca": "CC0",
+      "autores": [
+        "Rob Tuytel"
+      ],
+      "data": "2026-12-17",
+      "usado_em": [],
+      "obs": "baixado para a cena melaco-gancho (teste interrompido; cena não montada)"
+    }
+  ]
+}
