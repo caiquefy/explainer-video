@@ -1,21 +1,39 @@
-﻿"""t03 — feixes de luz entrando numa nevoa azulada sobre o mar, poeira brilhando perto da lente; dolly para frente."""
-import sys, os; sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+﻿"""t03 — feixes de luz volumetricos nitidos: sol atras de um banco de nuvens, a luz passa pelos buracos
+e desenha 'shafts' numa nevoa leve sobre o mar; poeira brilhando perto da lente; dolly para frente.
+Truque de cinema: uma 'gobo' (malha com buracos, invisivel para a camera) faz as sombras dos feixes."""
+import sys, os, math, random; sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__))))
+import bpy, bmesh
 import comum as C
-from mathutils import Vector
+from mathutils import Vector, noise
 
-a = C.iniciar("eevee", amostras=48, exposicao=-3.4)
-C.tryset(a.sc.eevee, volumetric_end=3000.0, volumetric_tile_size="2", volumetric_samples=128)
-EL, AZ = 11, 8
-C.ceu(a, EL, AZ, forca=0.3, poeira=0.9)
-C.sol_lampada(a, EL, AZ, forca=7.0, cor=(1.0, 0.97, 0.9))
-# nuvens baixas e perto, para recortar o sol em feixes
-C.nuvens(a, centro=(0, 1300, 260), tamanho=(3000, 1200, 200), escala=120, densidade=0.08,
-         limiar=1.12, cobertura=0.45, deriva=(25, 0, 0))
-C.nevoa(a, centro=(0, 900, 150), tamanho=(3000, 2200, 300), densidade=0.0004, cor=(0.7, 0.85, 1.0), anisotropia=0.75)
+a = C.iniciar("eevee", amostras=64, exposicao=-2.3)
+C.tryset(a.sc.eevee, volumetric_start=1.0, volumetric_end=2500.0, volumetric_tile_size="2", volumetric_samples=128,
+         use_volumetric_shadows=True, volumetric_shadow_samples=64, volumetric_light_clamp=0.0)
+EL, AZ = 9, 6
+C.ceu(a, EL, AZ, forca=0.22, poeira=0.6, ar=1.0, saturacao=1.15)
+sol = C.sol_lampada(a, EL, AZ, forca=9.0, cor=(1.0, 0.86, 0.66), angulo=0.4)
+# banco de nuvens visivel (volume), cobrindo o sol
+C.nuvens(a, centro=(0, 1500, 330), tamanho=(3200, 1400, 160), escala=110, densidade=0.09,
+         limiar=1.08, cobertura=0.45, cor=(0.95, 0.97, 1.0), deriva=(20, 0, 0))
+# gobo: grade com buracos por ruido, so projeta sombra
+bm = bmesh.new()
+bmesh.ops.create_grid(bm, x_segments=180, y_segments=120, size=1.0)
+for v in bm.verts:
+    v.co.x *= 1800; v.co.y = v.co.y * 700 + 900
+fora = [f for f in bm.faces if noise.noise(f.calc_center_median() * (1 / 60.0)) + 0.5 * noise.noise(f.calc_center_median() * (1 / 22.0)) > 0.28]
+bmesh.ops.delete(bm, geom=fora, context="FACES")
+me = bpy.data.meshes.new("Gobo"); bm.to_mesh(me); bm.free()
+gobo = bpy.data.objects.new("Gobo", me); a.sc.collection.objects.link(gobo)
+gobo.location.z = 240
+gobo.visible_camera = False; gobo.visible_glossy = False; gobo.visible_diffuse = False
+gobo.data.materials.append(C.mat_principled("Gobo", **{"Base Color": (0, 0, 0, 1)}))
+for f, x in ((0, 0.0), (C.QUADROS + 1, 25.0)):
+    gobo.location.x = x; gobo.keyframe_insert("location", index=0, frame=f)
+# nevoa leve e baixa (so onde os feixes aparecem)
+C.nevoa(a, centro=(0, 600, 110), tamanho=(2400, 1300, 220), densidade=0.0012, cor=(0.78, 0.88, 1.0), anisotropia=0.82)
 C.mar(a, centro=(0, 230))
-C.tryset(a.sc.eevee, use_volumetric_shadows=True, volumetric_shadow_samples=64)
-poeira = C.mat_emissao("Poeira", (1.0, 0.95, 0.85), 6.0)
-C.pontos(a, 260, (-4, 186, 0.4), (4, 200, 4.5), 0.006, poeira, semente=3, nome="Poeira")
-C.camera(a, [(0, (0, 180, 1.6), (40, 900, 150), 26), (1, (0.6, 186, 1.9), (60, 900, 160), 27)], foco=40.0, f_stop=2.0)
-C.brilho(a, "FOG_GLOW", limiar=1.5, tamanho=8, forca=0.6)
+poeira = C.mat_emissao("Poeira", (1.0, 0.92, 0.8), 5.0)
+C.pontos(a, 220, (-4, 186, 0.4), (4, 200, 4.5), 0.006, poeira, semente=3, nome="Poeira")
+C.camera(a, [(0, (0, 175, 2.0), (60, 900, 170), 24), (1, (0.6, 183, 2.4), (75, 900, 175), 25)], foco=40.0, f_stop=2.0)
+C.brilho(a, "FOG_GLOW", limiar=1.5, tamanho=8, forca=0.5)
 C.finalizar(a, "t03-raios-de-luz-no-ar")

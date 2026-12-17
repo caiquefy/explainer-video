@@ -31,6 +31,9 @@ def _args():
     ap.add_argument("--amostras", type=int, default=0)
     ap.add_argument("--escala", type=int, default=100)
     ap.add_argument("--salvar-blend", action="store_true")
+    ap.add_argument("--ini", type=int, default=0)
+    ap.add_argument("--fim", type=int, default=0)
+    ap.add_argument("--sem-blur", action="store_true")
     return ap.parse_args(argv)
 
 
@@ -109,7 +112,7 @@ def iniciar(engine="eevee", amostras=64, look="AgX - Medium High Contrast", expo
                volumetric_shadow_samples=24, volumetric_start=0.1, volumetric_end=2000.0)
         tryset(ee, shadow_pool_size="1024")
         tryset(ee, ray_tracing_method="SCREEN")
-    r.use_motion_blur = motion_blur
+    r.use_motion_blur = motion_blur and not a.args.sem_blur
     tryset(r, motion_blur_shutter=0.5)
     vs = sc.view_settings
     tryset(vs, view_transform="AgX")
@@ -487,5 +490,9 @@ def finalizar(a, salvar_como=None):
         bpy.ops.render.render(write_still=True)
     elif args.anim:
         sc.render.filepath = args.anim
+        if args.ini:
+            sc.frame_start = args.ini
+        if args.fim:
+            sc.frame_end = args.fim
         bpy.ops.render.render(animation=True)
     print("[ok]")
