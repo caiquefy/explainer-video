@@ -1,0 +1,67 @@
+{
+  "id": "isso-aconteceu",
+  "nome": "Isso Aconteceu",
+  "handle": "@issoaconteceu.br_",
+  "plataforma": "tiktok",
+  "ativo": true,
+  "nicho": "Curiosidades da História: fatos reais e surpreendentes do passado, explicados em ~30 s com animação e narração",
+  "idioma": "pt-BR",
+  "bio": "📜 Fatos da História que parecem mentira\n🎬 Uma história nova todo dia",
+  "ritmo": {
+    "videos_por_dia": 2,
+    "producao": [
+      "14:27",
+      "19:27"
+    ],
+    "fuso": "America/Sao_Paulo",
+    "postar_sem_revisao": true
+  },
+  "formato": {
+    "duracao_s": [
+      25,
+      40
+    ],
+    "proporcao": "9:16",
+    "pipeline": "motion-educator",
+    "gancho": "pergunta no 1º segundo",
+    "fecho": "Segue pra mais histórias reais!"
+  },
+  "voz": {
+    "app": "VoiceStudio",
+    "engine": "omnivoice",
+    "perfil": "Narrador",
+    "perfil_id": "8e21bb98",
+    "idioma": "pt",
+    "seed": 42
+  },
+  "visual": {
+    "accent": "#e8b25f",
+    "accent2": "#d0563c",
+    "referencias": [
+      "compartilhado/pipeline/gelo-flutua-film.tgz",
+      "compartilhado/pipeline/ceu-azul-film.tgz"
+    ]
+  },
+  "legenda": {
+    "cta": "Segue para mais fatos da História todo dia 📜",
+    "hashtags": [
+      "#historia",
+      "#curiosidades",
+      "#fatoshistoricos",
+      "#aprendanotiktok",
+      "#fyp"
+    ],
+    "hashtag_tema": true
+  },
+  "robo": {
+    "perfil_navegador": ".tiktok-profile",
+    "comando_upload": ".venv\\Scripts\\python.exe tiktok_upload.py upload --canal isso-aconteceu VIDEO LEGENDA.txt --headless"
+  },
+  "tarefas_agendadas": {
+    "producao": "trig_012nHEELCdnJG1QanUuY2YS7",
+    "pauta": "trig_01J7e5s4iS4Zb4ez8pVQcMwF (compartilhada)",
+    "relatorio": "trig_019DEaqRESCxgXZk9KYFziSN (compartilhada)",
+    "obs": "produção ativa desde 2026-12-03"
+  },
+  "criado_em": "2026-12-03"
+}
