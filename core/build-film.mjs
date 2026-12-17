@@ -12,7 +12,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { startStaticServer, REPO_ROOT, isDirectCliRun, resolvePythonBin } from "./render/server.mjs";
 import { launchHeadlessBrowser, resolveTargetUrl } from "./render/browser.mjs";
 import { runReadcheck } from "./render/readcheck.mjs";
@@ -28,6 +28,7 @@ export async function buildCompleteFilm({
   withVoice = true,
   bgmOverride = null,
   skipQa = false,
+  voiceFile = null,
 } = {}) {
   const browser = await launchHeadlessBrowser();
   try {
@@ -64,12 +65,15 @@ export async function buildCompleteFilm({
     let mixWav = null;
     try {
       let voiceWav = null;
-      if (withVoice && meta.narration) {
+      if (voiceFile) {
+        // External narration take (e.g. VoiceStudio / a human recording): skip TTS entirely.
+        voiceWav = path.resolve(voiceFile);
+        if (!fs.existsSync(voiceWav)) throw new Error(`Voice file not found: ${voiceWav}`);
+      } else if (withVoice && meta.narration) {
         voiceWav = path.join(tmpWork, "voice.wav");
         const outSrt = outMp4 ? outMp4.replace(/\.mp4$/i, ".srt") : path.join(tmpWork, "captions.srt");
-        const pyBin = resolvePythonBin();
-        execFileSync(
-          pyBin,
+        const tts = spawnSync(
+          resolvePythonBin(),
           [
             path.join(REPO_ROOT, "core/audio/tts_align.py"),
             "--text",
@@ -81,8 +85,15 @@ export async function buildCompleteFilm({
             "--out-srt",
             outSrt,
           ],
-          { stdio: "pipe" }
+          { encoding: "utf-8" }
         );
+        if (tts.status !== 0 || !fs.existsSync(voiceWav)) {
+          throw new Error(
+            `Narration TTS failed (exit ${tts.status}); refusing to render a silent film. ` +
+              `Use --voice-file <take.wav|mp3> for an external narration, or --no-voice for a music-only cut.\n` +
+              String(tts.stderr || "").trim().slice(-800)
+          );
+        }
       }
 
       if (outMp4) {
@@ -100,7 +111,7 @@ export async function buildCompleteFilm({
           "--out",
           mixWav,
         ];
-        if (voiceWav && fs.existsSync(voiceWav)) {
+        if (voiceWav) {
           mixArgs.push("--voice", voiceWav);
         }
         execFileSync(resolvePythonBin(), mixArgs, { stdio: "pipe" });
@@ -118,7 +129,16 @@ export async function buildCompleteFilm({
         browserInstance: browser,
       });
 
-      return { ok: true, id: meta.id, duration: meta.duration, aspect, outMp4, outWebp, outPoster };
+      return {
+        ok: true,
+        id: meta.id,
+        duration: meta.duration,
+        aspect,
+        voice: voiceWav ? (voiceFile ? "external" : "tts") : "none",
+        outMp4,
+        outWebp,
+        outPoster,
+      };
     } finally {
       fs.rmSync(tmpWork, { recursive: true, force: true });
     }
@@ -130,7 +150,7 @@ export async function buildCompleteFilm({
 if (isDirectCliRun(import.meta.url)) {
   const args = process.argv.slice(2);
   if (!args.length || args.includes("--help")) {
-    console.log(`Usage: node core/build-film.mjs <style-or-html> --out <film.mp4> [--aspect 16:9|9:16] [--fps 30] [--no-voice] [--webp <preview.webp>] [--poster <poster.webp>]`);
+    console.log(`Usage: node core/build-film.mjs <style-or-html> --out <film.mp4> [--aspect 16:9|9:16] [--fps 30] [--no-voice | --voice-file <take.wav|mp3>] [--webp <preview.webp>] [--poster <poster.webp>]`);
     process.exit(0);
   }
   const getOpt = (f, d = null) => {
@@ -147,6 +167,7 @@ if (isDirectCliRun(import.meta.url)) {
     withVoice: !args.includes("--no-voice"),
     bgmOverride: getOpt("--bgm"),
     skipQa: args.includes("--skip-qa"),
+    voiceFile: getOpt("--voice-file"),
   })
     .then((r) => console.log(JSON.stringify(r)))
     .catch((e) => {

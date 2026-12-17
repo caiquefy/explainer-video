@@ -792,53 +792,43 @@ for (const [loc, over] of Object.entries(EXTRA_README_LOCALES)) {
   README_PACKS[loc] = { ...README_PACKS.en, ...over };
 }
 
-const RENOISE_EXPLAINER_URL_HTML = "https://renoise.ai/?utm_medium=github&amp;utm_source=explainer-video-chen-202612";
 
 const SPONSOR_PACKS = {
   en: {
     sponsorHeading: "Sponsors",
     sponsorSupportCta: "Support this project ↗",
-    sponsorRenoiseHtml: `<p>Realistic footage, AI presenters or product ads? Drop in a reference or idea: top AI video models, one subscription, consistent characters.</p><p>Cutting Room auto-edits captions and sound in minutes on Web, mobile, or Claude Code / Codex via MCP — with 1080p video from $0.033/s.</p><p>🔥 <strong>Advanced annual 79% off for a limited time — under $1.40/day, unlimited popular models for new members.</strong> <a href="${RENOISE_EXPLAINER_URL_HTML}">Unlock Unlimited + 79% Off&nbsp;→</a></p>`,
   },
   "zh-CN": {
     sponsorHeading: "项目赞助",
     sponsorSupportCta: "支持本项目 ↗",
-    sponsorRenoiseHtml: `<p>想要真人实拍感画面、数字人口播或带货短片？把参考视频或需求丢给 Renoise AI，一个订阅调遍全球顶流视频大模型，超长单镜一次生成，角色全程一致。</p><p>Cutting Room 自动剪气口、配字幕音效，几小时的活几分钟搞定；网页、App 及 Claude Code、Codex（MCP）都能直接做，1080p 视频低至 ¥0.22/秒。</p><p>🔥 <strong>Advanced 年付首年限时 2.1 折，每天不到 ¥10，新会员热门模型不限量生成。</strong> <a href="${RENOISE_EXPLAINER_URL_HTML}">解锁无限生成 + 2.1 折&nbsp;→</a></p>`,
   },
   ja: {
     sponsorHeading: "スポンサー",
     sponsorSupportCta: "このプロジェクトを支援する ↗",
-    sponsorRenoiseHtml: `<p>実写風映像、AIプレゼンター、商品広告が必要ですか？参考動画やアイデアを Renoise AI に入れるだけで、世界の主要動画AIモデルを1つの契約で利用でき、長尺ワンカットも一貫したキャラクターで生成できます。</p><p>Cutting Room が無音カット・字幕・効果音を数分で自動編集。Web・アプリ・Claude Code / Codex（MCP）に対応し、1080p 動画は秒単価 $0.033〜。</p><p>🔥 <strong>Advanced 年間プランが期間限定 79% OFF — 1日 $1.40 未満、新規会員は人気モデルが無制限生成。</strong> <a href="${RENOISE_EXPLAINER_URL_HTML}">無制限生成 + 79% OFF を解除&nbsp;→</a></p>`,
   },
   ko: {
     sponsorHeading: "스폰서",
     sponsorSupportCta: "이 프로젝트 후원하기 ↗",
-    sponsorRenoiseHtml: `<p>실사 영상, AI 아바타 토킹 영상이나 제품 광고가 필요하신가요? 참고 영상이나 아이디어를 Renoise AI에 넣으면 하나의 구독으로 글로벌 최상위 AI 영상 모델을 호출하고, 롱테이크 원샷과 일관된 캐릭터를 생성합니다.</p><p>Cutting Room이 호흡 컷 편집, 자막과 효과음을 몇 분 만에 자동 완성합니다. 웹·모바일 및 Claude Code / Codex(MCP)를 지원하며 1080p 영상은 초당 $0.033부터 시작합니다.</p><p>🔥 <strong>Advanced 연간 플랜 기간 한정 79% 할인 — 하루 $1.40 미만, 신규 회원 인기 모델 무제한 생성.</strong> <a href="${RENOISE_EXPLAINER_URL_HTML}">무제한 생성 + 79% 할인 받기&nbsp;→</a></p>`,
   },
   fr: {
     sponsorHeading: "Sponsors",
     sponsorSupportCta: "Soutenir ce projet ↗",
-    sponsorRenoiseHtml: `<p>Plans réalistes, présentateurs IA ou pubs produit ? Déposez une référence ou une idée dans Renoise AI : les meilleurs modèles vidéo IA dans un seul abonnement, avec des personnages cohérents.</p><p>Cutting Room monte automatiquement les sous-titres et le son en quelques minutes sur le web, mobile ou Claude Code / Codex via MCP — vidéo 1080p dès 0,033 $/s.</p><p>🔥 <strong>Forfait annuel Advanced à -79 % pour une durée limitée — moins de 1,40 $/jour, modèles populaires en illimité pour les nouveaux membres.</strong> <a href="${RENOISE_EXPLAINER_URL_HTML}">Débloquer l’illimité + -79 %&nbsp;→</a></p>`,
   },
   "pt-BR": {
     sponsorHeading: "Patrocinadores",
     sponsorSupportCta: "Apoie este projeto ↗",
-    sponsorRenoiseHtml: `<p>Cenas realistas, apresentadores de IA ou anúncios de produtos? Envie uma referência ou ideia ao Renoise AI: os melhores modelos de vídeo IA em uma única assinatura, com personagens consistentes.</p><p>O Cutting Room edita legendas e som automaticamente em minutos na web, no celular ou no Claude Code / Codex via MCP — vídeo 1080p a partir de US$ 0,033/s.</p><p>🔥 <strong>Plano anual Advanced com 79% OFF por tempo limitado — menos de US$ 1,40/dia e modelos populares ilimitados para novos membros.</strong> <a href="${RENOISE_EXPLAINER_URL_HTML}">Liberar Ilimitado + 79% OFF&nbsp;→</a></p>`,
   },
   tr: {
     sponsorHeading: "Sponsorlar",
     sponsorSupportCta: "Bu projeyi destekleyin ↗",
-    sponsorRenoiseHtml: `<p>Gerçekçi görüntüler, yapay zekâ sunucular veya ürün reklamları mı lazım? Bir referans ya da fikir bırakın: en iyi yapay zekâ video modelleri tek abonelikte, tutarlı karakterlerle Renoise AI’da.</p><p>Cutting Room altyazı ve sesi web, mobil veya MCP ile Claude Code / Codex üzerinde dakikalar içinde otomatik kurgular — 1080p video saniyesi 0,033 $’dan başlar.</p><p>🔥 <strong>Advanced yıllık planda sınırlı süre %79 indirim — günde 1,40 $’ın altında, yeni üyelere popüler modellerde sınırsız üretim.</strong> <a href="${RENOISE_EXPLAINER_URL_HTML}">Sınırsız Üretim + %79 İndirimi Aç&nbsp;→</a></p>`,
   },
   id: {
     sponsorHeading: "Sponsor",
     sponsorSupportCta: "Dukung proyek ini ↗",
-    sponsorRenoiseHtml: `<p>Rekaman realistis, presenter AI, atau iklan produk? Masukkan referensi atau ide ke Renoise AI: model video AI papan atas dalam satu langganan dengan karakter yang konsisten.</p><p>Cutting Room mengedit takarir dan suara secara otomatis dalam hitungan menit di Web, seluler, atau Claude Code / Codex via MCP — video 1080p mulai $0,033/detik.</p><p>🔥 <strong>Paket tahunan Advanced diskon 79% untuk waktu terbatas — di bawah $1,40/hari, model populer tanpa batas untuk anggota baru.</strong> <a href="${RENOISE_EXPLAINER_URL_HTML}">Buka Unlimited + Diskon 79%&nbsp;→</a></p>`,
   },
   es: {
     sponsorHeading: "Patrocinadores",
     sponsorSupportCta: "Apoya este proyecto ↗",
-    sponsorRenoiseHtml: `<p>¿Metraje realista, presentadores con IA o anuncios de producto? Sube una referencia o idea a Renoise AI: los mejores modelos de video con IA en una sola suscripción y personajes consistentes.</p><p>Cutting Room edita subtítulos y sonido automáticamente en minutos en web, móvil o Claude Code / Codex vía MCP — video 1080p desde $0.033/s.</p><p>🔥 <strong>Plan anual Advanced con 79% de descuento por tiempo limitado — menos de $1.40/día y modelos populares ilimitados para nuevos miembros.</strong> <a href="${RENOISE_EXPLAINER_URL_HTML}">Desbloquear Ilimitado + 79% DTO&nbsp;→</a></p>`,
   },
 };
 

@@ -1,0 +1,29 @@
+{
+  "filme": "melaco-boston-v3",
+  "estilo": "cinematic photorealistic film still, Boston North End, January 1919, overcast winter light, red brick buildings, cobblestone street with snow, period clothing, 35mm film grain, dramatic, highly detailed",
+  "negativo": "cartoon, low poly, 3d render, plastic, text, watermark, blurry, deformed, extra limbs, modern cars",
+  "cenas": [
+    {
+      "cena": 0,
+      "ini": 0,
+      "fim": 2.25,
+      "quadros": 37,
+      "fps": 16,
+      "largura": 480,
+      "altura": 832,
+      "voz": "Imagina ser atropelado por uma onda… de melaço.",
+      "ia": "a towering glossy dark brown molasses wave about to crash over a man in a 1919 coat and hat standing in a snowy street, viscous syrup with shiny highlights"
+    },
+    {
+      "cena": 5,
+      "ini": 13.75,
+      "fim": 17,
+      "quadros": 53,
+      "fps": 16,
+      "largura": 480,
+      "altura": 832,
+      "voz": "Uma onda de quase oito metros desceu a rua a 56 km/h.",
+      "ia": "a massive wave of glossy brown molasses rushing down a narrow brick street, lifting a 1919 truck"
+    }
+  ]
+}

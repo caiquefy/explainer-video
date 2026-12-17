@@ -1,0 +1,41 @@
+{
+  "arquivo": "ceu-azul-cinema.mp4",
+  "medidas": {
+    "duracao": 23.2,
+    "mudancas": 21,
+    "intervalo_medio": 1.11,
+    "maior_trecho_parado": 2.5,
+    "primeira_mudanca": 1.5,
+    "movimento": 15.66,
+    "movimento_2s": 5.02,
+    "brilho": 99.3,
+    "colorido": 36.4,
+    "tem_audio": true,
+    "lufs": -13.9,
+    "inicio_voz": 0.0,
+    "buracos": [],
+    "silencio_pct": 3.6
+  },
+  "tecnica": {
+    "gancho": 10,
+    "ritmo": 10,
+    "duracao": 10,
+    "movimento": 10,
+    "cor": 7,
+    "audio": 10
+  },
+  "nota_tecnica": 9.7,
+  "conteudo": {
+    "gancho_texto": 6,
+    "curiosidade": 6,
+    "tema_jovem": 5,
+    "payoff": 7,
+    "clareza": 8,
+    "arte": 7,
+    "texto_claro": 8
+  },
+  "nota_conteudo": 6.7,
+  "nota": 8.3,
+  "veredito": "potencial viral",
+  "dicas": []
+}

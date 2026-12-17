@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>curtos · template vertical</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #05070d; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  #palco { position: relative; height: 100vh; aspect-ratio: 9 / 16; max-width: 100vw; }
+  #palco canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  body.capture #palco { width: 1080px; height: 1920px; }
+</style>
+</head>
+<body>
+<div id="palco">
+  <canvas id="gl" width="1080" height="1920" style="display:none"></canvas>
+  <canvas id="c" width="1080" height="1920"></canvas>
+</div>
+<script>
+/*
+ * curtos/template — vídeo curto 9:16 em PT-BR desenhado num único canvas.
+ * Tudo depende só de t (segundos). Lê film.json (roteiro/storyboard) e, se existir,
+ * timing.json (tempos reais das cenas vindos do take do VoiceStudio, gerado por tools/voz.mjs).
+ * Contrato com core/render: window.READY, window.seekTo(t), window.DUR, window.EXPLAINER_META.
+ */
+const W = 1080, H = 1920;
+// Zona segura do TikTok: topo (abas), base (descrição + barra), direita (botões).
+const SAFE = { top: 170, bottom: 1500, left: 70, right: 930 };
+const FONT = "Inter, 'Noto Sans', 'DejaVu Sans', 'Liberation Sans', Arial, sans-serif";
+const EMOJI_FONT = "'Noto Color Emoji', 'Apple Color Emoji', 'Segoe UI Emoji', sans-serif";
+const WPS = 4.0; // ~240 palavras/min (Narrador do VoiceStudio) — só para estimativa sem timing.json
+
+const params = new URLSearchParams(location.search);
+if (params.get("capture") === "1") document.body.classList.add("capture");
+const cv = document.getElementById("c");
+const ctx = cv.getContext("2d");
+
+let FILM = null, SHOTS = [], DUR = 10, COLORS = null;
+const PASSE = new URLSearchParams(location.search).get("passe") || ""; // "", "limpo" ou "profundidade"
+let MUNDO = null;
+let FUNDO = null; // film.json > fundo_video: quadros JPG do vídeo de fundo // cena 3D do filme (film.json > "mundo3d": "mundo.js"), desenhada no canvas #gl por baixo
+
+function clamp(v, a = 0, b = 1) { return Math.max(a, Math.min(b, v)); }
+function ease(x) { x = clamp(x); return 1 - Math.pow(1 - x, 3); }
+function back(x) { x = clamp(x); const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); }
+function hash(n) { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); }
+function wordCount(s) { return (s || "").trim().split(/\s+/).filter(Boolean).length; }
+
+function hexA(hex, a) {
+  const h = hex.replace("#", "");
+  const n = parseInt(h.length === 3 ? h.split("").map((c) => c + c).join("") : h, 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+}
+
+/* ---------- legenda: "<em>x</em>" = cor 1, "<em class=\"key2\">x</em>" = cor 2 ---------- */
+function parseRich(src) {
+  const out = [];
+  const re = /<em(\s+class="key2")?>(.*?)<\/em>/g;
+  let last = 0, m;
+  const push = (text, tone) => {
+    for (const w of text.split(/(\s+)/)) {
+      if (!w || /^\s+$/.test(w)) continue;
+      // pontuação colada depois de </em> ("azul</em>?") fica junto da palavra, sem espaço
+      if (/^[.,!?;:…]+$/.test(w) && out.length && !/^\s/.test(text)) out[out.length - 1].w += w;
+      else out.push({ w, tone });
+    }
+  };
+  while ((m = re.exec(src))) {
+    push(src.slice(last, m.index), 0);
+    push(m[2], m[1] ? 2 : 1);
+    last = re.lastIndex;
+  }
+  push(src.slice(last), 0);
+  return out;
+}
+
+function layoutWords(words, size, maxW) {
+  ctx.font = `800 ${size}px ${FONT}`;
+  const space = ctx.measureText(" ").width;
+  const lines = [[]];
+  let lw = 0;
+  for (const wd of words) {
+    const w = ctx.measureText(wd.w).width;
+    if (lw > 0 && lw + space + w > maxW) { lines.push([]); lw = 0; }
+    lines[lines.length - 1].push({ ...wd, width: w });
+    lw += (lw > 0 ? space : 0) + w;
+  }
+  return { lines, space };
+}
+
+function fitRich(src, maxW, maxLines, start, min) {
+  const words = parseRich(src);
+  let size = start, lay = layoutWords(words, size, maxW);
+  while ((lay.lines.length > maxLines || lay.lines.some((l) => l.length === 1 && l[0].width > maxW)) && size > min) {
+    size -= 4;
+    lay = layoutWords(words, size, maxW);
+  }
+  return { ...lay, size };
+}
+
+function drawRich(src, cx, cy, opts) {
+  const { maxW = 860, maxLines = 2, size: start = 96, min = 60, alpha = 1, pop = 1 } = opts || {};
+  const { lines, space, size } = fitRich(src, maxW, maxLines, start, min);
+  const lh = size * 1.12;
+  const top = cy - (lines.length * lh) / 2 + lh / 2;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.textBaseline = "middle";
+  ctx.font = `800 ${size}px ${FONT}`;
+  lines.forEach((line, li) => {
+    const total = line.reduce((s, w) => s + w.width, 0) + space * (line.length - 1);
+    let x = cx - total / 2;
+    const y = top + li * lh;
+    for (const wd of line) {
+      const sc = pop;
+      ctx.save();
+      ctx.translate(x + wd.width / 2, y);
+      ctx.scale(sc, sc);
+      if (wd.tone) {
+        const col = wd.tone === 2 ? COLORS.accent2 : COLORS.accent;
+        ctx.fillStyle = col;
+        const padX = size * 0.14, padY = size * 0.08;
+        roundRect(-wd.width / 2 - padX, -size / 2 - padY, wd.width + padX * 2, size + padY * 2, size * 0.18);
+        ctx.fill();
+        ctx.fillStyle = COLORS.fundo;
+      } else {
+        ctx.lineWidth = size * 0.16;
+        ctx.strokeStyle = "rgba(0,0,0,0.55)";
+        ctx.lineJoin = "round";
+        ctx.strokeText(wd.w, -wd.width / 2, 2);
+        ctx.fillStyle = COLORS.texto;
+      }
+      ctx.fillText(wd.w, -wd.width / 2, 2);
+      ctx.restore();
+      x += wd.width + space;
+    }
+  });
+  ctx.restore();
+  return lines.length * lh;
+}
+
+function roundRect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function plainText(s, x, y, size, color, weight = 800, align = "center", alpha = 1) {
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.font = `${weight} ${size}px ${FONT}`;
+  ctx.textAlign = align;
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = color;
+  ctx.fillText(s, x, y);
+  ctx.restore();
+}
+
+function emoji(e, x, y, size, alpha = 1, rot = 0) {
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  ctx.font = `${size}px ${EMOJI_FONT}`;
+  ctx.fillStyle = "#000"; // emoji colorido herda a opacidade do fillStyle
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(e, 0, size * 0.04);
+  ctx.restore();
+}
+
+/* ---------------- fundo ---------------- */
+function drawBackground(t, shotIdx) {
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, COLORS.fundo2 || COLORS.fundo);
+  g.addColorStop(1, COLORS.fundo);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+  for (let i = 0; i < 7; i++) {
+    const r = 180 + hash(i + 3) * 260;
+    const x = W * hash(i * 2.1) + Math.sin(t * 0.25 + i) * 60;
+    const y = H * hash(i * 3.7 + 1) + Math.cos(t * 0.2 + i * 1.3) * 80;
+    const col = i % 2 ? COLORS.accent : COLORS.accent2;
+    const rg = ctx.createRadialGradient(x, y, 0, x, y, r);
+    rg.addColorStop(0, hexA(col, 0.10));
+    rg.addColorStop(1, hexA(col, 0));
+    ctx.fillStyle = rg;
+    ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  // grão de pontos
+  ctx.fillStyle = "rgba(255,255,255,0.05)";
+  for (let i = 0; i < 70; i++) {
+    const x = hash(i * 9.1) * W, y = (hash(i * 4.3) * H - t * (8 + hash(i) * 14)) % H;
+    ctx.fillRect(x, y < 0 ? y + H : y, 3, 3);
+  }
+}
+
+/* ---------------- visuais (área: y 230..1080) ---------------- */
+const VIS_CY = 740;
+const CAP_CY = 1320;
+
+const VISUALS = {
+  titulo(v, p) {
+    const k = back(p / 0.35);
+    if (v.emoji) emoji(v.emoji, W / 2, VIS_CY - 170, 260 * k, clamp(p / 0.2));
+    drawRich(v.texto || "", W / 2, v.emoji ? VIS_CY + 130 : VIS_CY, { size: 118, min: 72, maxLines: 3, pop: k, alpha: clamp(p / 0.15) });
+  },
+  numero(v, p, sp) {
+    const k = ease(p / 0.6);
+    const val = Number(v.valor) || 0;
+    const dec = v.casas != null ? v.casas : (Math.abs(val) < 10 && val % 1 ? 1 : 0);
+    const shown = (val * k).toLocaleString("pt-BR", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+    const rr = 300;
+    ctx.save();
+    ctx.lineWidth = 26;
+    ctx.strokeStyle = hexA(COLORS.texto, 0.12);
+    ctx.beginPath(); ctx.arc(W / 2, VIS_CY - 40, rr, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = COLORS.accent;
+    ctx.lineCap = "round";
+    ctx.beginPath(); ctx.arc(W / 2, VIS_CY - 40, rr, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k * (v.arco != null ? v.arco : 1)); ctx.stroke();
+    ctx.restore();
+    const label = `${v.prefixo || ""}${shown}`;
+    ctx.font = `900 170px ${FONT}`;
+    let size = 170;
+    while (ctx.measureText(label).width > rr * 1.7 && size > 80) { size -= 8; ctx.font = `900 ${size}px ${FONT}`; }
+    plainText(label, W / 2, VIS_CY - 70, size, COLORS.texto, 900);
+    if (v.unidade) {
+      let us = 64;
+      ctx.font = `800 ${us}px ${FONT}`;
+      while (ctx.measureText(v.unidade).width > rr * 1.6 && us > 34) { us -= 4; ctx.font = `800 ${us}px ${FONT}`; }
+      plainText(v.unidade, W / 2, VIS_CY + 70, us, COLORS.accent, 800);
+    }
+    if (v.rotulo) drawRich(v.rotulo, W / 2, VIS_CY + 340, { size: 60, min: 44, maxLines: 2, alpha: clamp((p - 0.2) / 0.2) });
+  },
+  comparacao(v, p) {
+    const itens = (v.itens || []).slice(0, 4);
+    const max = Math.max(...itens.map((i) => Number(i.valor) || 0), 1);
+    const rowH = 190, top = VIS_CY - (itens.length * rowH) / 2 + 40;
+    if (v.titulo) drawRich(v.titulo, W / 2, top - 110, { size: 64, min: 46, maxLines: 1 });
+    itens.forEach((it, i) => {
+      const k = ease((p - i * 0.12) / 0.45);
+      const y = top + i * rowH;
+      const bw = (SAFE.right - SAFE.left) * (Number(it.valor) / max) * k;
+      const col = it.cor || (i % 2 ? COLORS.accent2 : COLORS.accent);
+      plainText(it.rotulo || "", SAFE.left, y, 50, COLORS.texto, 800, "left", clamp(k * 2));
+      ctx.fillStyle = hexA(COLORS.texto, 0.1);
+      roundRect(SAFE.left, y + 36, SAFE.right - SAFE.left, 70, 35); ctx.fill();
+      ctx.fillStyle = col;
+      roundRect(SAFE.left, y + 36, Math.max(70, bw), 70, 35); ctx.fill();
+      if (it.texto || it.valor != null) {
+        plainText(it.texto || String(it.valor), SAFE.left + Math.max(70, bw) - 24, y + 72, 42, COLORS.fundo, 900, "right", clamp(k * 2));
+      }
+    });
+  },
+  lista(v, p) {
+    const itens = (v.itens || []).slice(0, 4);
+    const rowH = 170, top = VIS_CY - ((itens.length - 1) * rowH) / 2;
+    if (v.titulo) drawRich(v.titulo, W / 2, top - 150, { size: 66, min: 46, maxLines: 1 });
+    itens.forEach((it, i) => {
+      const k = back((p - i * (0.7 / itens.length)) / 0.22);
+      if (k <= 0) return;
+      const y = top + i * rowH;
+      ctx.save();
+      ctx.globalAlpha = clamp(k);
+      ctx.translate((1 - clamp(k)) * 80, 0);
+      ctx.fillStyle = hexA(COLORS.texto, 0.08);
+      roundRect(SAFE.left, y - 66, SAFE.right - SAFE.left, 132, 30); ctx.fill();
+      ctx.fillStyle = i % 2 ? COLORS.accent2 : COLORS.accent;
+      ctx.beginPath(); ctx.arc(SAFE.left + 66, y, 40, 0, Math.PI * 2); ctx.fill();
+      plainText(String(i + 1), SAFE.left + 66, y + 2, 46, COLORS.fundo, 900);
+      const txt = typeof it === "string" ? it : it.texto;
+      ctx.font = `800 54px ${FONT}`;
+      let size = 54;
+      while (ctx.measureText(txt).width > SAFE.right - SAFE.left - 170 && size > 34) { size -= 2; ctx.font = `800 ${size}px ${FONT}`; }
+      plainText(txt, SAFE.left + 136, y + 2, size, COLORS.texto, 800, "left");
+      ctx.restore();
+    });
+  },
+  emoji(v, p, sp) {
+    const k = back(p / 0.3);
+    const bob = Math.sin(sp * 3) * 18;
+    const glow = ctx.createRadialGradient(W / 2, VIS_CY - 60, 0, W / 2, VIS_CY - 60, 380);
+    glow.addColorStop(0, hexA(COLORS.accent, 0.28));
+    glow.addColorStop(1, hexA(COLORS.accent, 0));
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, VIS_CY - 460, W, 800);
+    emoji(v.emoji || "💡", W / 2, VIS_CY - 60 + bob, 380 * k, clamp(p / 0.15), Math.sin(sp * 2) * 0.05);
+    if (v.rotulo) drawRich(v.rotulo, W / 2, VIS_CY + 280, { size: 64, min: 44, maxLines: 2, alpha: clamp((p - 0.15) / 0.2) });
+  },
+  seta(v, p, sp) {
+    const y = VIS_CY - 40;
+    const x1 = SAFE.left + 150, x2 = SAFE.right - 150;
+    const k = ease(p / 0.5);
+    const node = (x, e, label, a) => {
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.fillStyle = hexA(COLORS.texto, 0.08);
+      ctx.beginPath(); ctx.arc(x, y, 140, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      if (e) emoji(e, x, y, 150, a);
+      if (label) plainText(label, x, y + 210, 50, COLORS.texto, 800, "center", a);
+    };
+    node(x1, v.de_emoji, v.de, clamp(p / 0.15));
+    node(x2, v.para_emoji, v.para, clamp((p - 0.35) / 0.15));
+    const ax = x1 + 160, bx = x2 - 160;
+    ctx.save();
+    ctx.strokeStyle = COLORS.accent;
+    ctx.lineWidth = 14;
+    ctx.lineCap = "round";
+    ctx.setLineDash([2, 34]);
+    ctx.lineDashOffset = -sp * 120;
+    ctx.beginPath(); ctx.moveTo(ax, y); ctx.lineTo(ax + (bx - ax) * k, y); ctx.stroke();
+    ctx.restore();
+    if (k > 0.98) {
+      ctx.fillStyle = COLORS.accent;
+      ctx.beginPath(); ctx.moveTo(bx + 10, y); ctx.lineTo(bx - 40, y - 34); ctx.lineTo(bx - 40, y + 34); ctx.closePath(); ctx.fill();
+    }
+    if (v.rotulo) drawRich(v.rotulo, W / 2, y + 380, { size: 60, min: 44, maxLines: 2, alpha: clamp((p - 0.4) / 0.2) });
+  },
+  // Escala: algo enorme (líquido/coluna) subindo ao lado de referências conhecidas (pessoa, casa...).
+  escala(v, p, sp) {
+    const ground = 1110, maxPx = 740;
+    const refs = (v.referencias || []).slice(0, 3);
+    const alvo = Number(v.altura) || 1;
+    const maxH = Math.max(alvo, ...refs.map((r) => Number(r.altura) || 0)) * 1.08;
+    const pxPorUnidade = maxPx / maxH;
+    const k = ease(p / 0.7);
+    // chão
+    ctx.fillStyle = hexA(COLORS.texto, 0.25);
+    ctx.fillRect(SAFE.left - 30, ground, SAFE.right - SAFE.left + 60, 6);
+    // líquido / coluna subindo
+    const H = alvo * pxPorUnidade * k;
+    const top = ground - H;
+    const col = v.cor || COLORS.accent;
+    ctx.save();
+    ctx.globalAlpha = 0.8;
+    const g = ctx.createLinearGradient(0, top, 0, ground);
+    g.addColorStop(0, col);
+    g.addColorStop(1, hexA(col, 0.95));
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(SAFE.left - 30, ground);
+    for (let x = SAFE.left - 30; x <= SAFE.right + 30; x += 12) {
+      const wv = Math.sin(x * 0.018 + sp * 5) * 14 * k + Math.sin(x * 0.041 - sp * 3) * 7 * k;
+      ctx.lineTo(x, top + wv);
+    }
+    ctx.lineTo(SAFE.right + 30, ground);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+    // referências (emoji na altura real)
+    const slots = refs.length;
+    refs.forEach((r, i) => {
+      const h = (Number(r.altura) || 1) * pxPorUnidade;
+      const x0 = SAFE.left + 110, x1 = SAFE.right - 230;
+      const x = slots === 1 ? x0 + 60 : x0 + ((x1 - x0) * i) / (slots - 1);
+      emoji(r.emoji || "🧍", x, ground - h / 2, h * 1.05, clamp(p / 0.2));
+      if (r.rotulo) plainText(r.rotulo, x, ground + 46, 38, hexA(COLORS.texto, 0.85), 700);
+    });
+    // cota de altura
+    if (k > 0.05) {
+      const x = SAFE.right + 10;
+      ctx.strokeStyle = COLORS.texto;
+      ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(x, ground); ctx.lineTo(x, top); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x - 18, top); ctx.lineTo(x + 18, top); ctx.stroke();
+      const val = (alvo * k).toLocaleString("pt-BR", { maximumFractionDigits: v.casas ?? 1 });
+      const lbl = `${val} ${v.unidade || ""}`.trim();
+      ctx.font = `900 64px ${FONT}`;
+      const tw = ctx.measureText(lbl).width;
+      ctx.fillStyle = "rgba(0,0,0,0.55)";
+      roundRect(x - tw - 40, top - 96, tw + 36, 80, 22); ctx.fill();
+      plainText(lbl, x - 22, top - 54, 64, COLORS.texto, 900, "right");
+    }
+    if (v.rotulo) drawRich(v.rotulo, W / 2, 300, { size: 58, min: 42, maxLines: 1, alpha: clamp((p - 0.3) / 0.2) });
+  },
+};
+
+/* ---------------- legenda palavra a palavra ---------------- */
+let WORDS = [], CHUNKS = [];
+function buildChunks(words) {
+  const out = [];
+  let cur = [];
+  const flush = () => { if (cur.length) out.push(cur); cur = []; };
+  for (const w of words) {
+    const len = cur.map((x) => x.w).join(" ").length + w.w.length;
+    if (cur.length && (cur.length >= 4 || len > 22 || w.shot !== cur[0].shot)) flush();
+    cur.push(w);
+    if (/[.!?…,:;]$/.test(w.w)) flush();
+  }
+  flush();
+  return out.map((ws, i) => ({ ws, ini: i === 0 ? 0 : ws[0].ini - 0.05, fim: i + 1 < out.length ? out[i + 1][0].ini - 0.05 : ws[ws.length - 1].fim + 0.6 }));
+}
+function drawKaraoke(t) {
+  let c = null;
+  for (const ch of CHUNKS) if (t >= ch.ini && t < ch.fim) c = ch;
+  if (!c) return;
+  const size = 112;
+  ctx.save();
+  ctx.font = `900 ${size}px ${FONT}`;
+  ctx.textBaseline = "middle";
+  const words = c.ws.map((w) => ({ ...w, txt: w.w.replace(/[.,!?;:…]+$/, "").toUpperCase() }));
+  // quebra em até 2 linhas
+  const maxW = SAFE.right - SAFE.left - 20;
+  const space = ctx.measureText(" ").width + 22; // o contorno grosso (22 px) come o espaço entre palavras
+  const lines = [[]];
+  let lw = 0;
+  for (const w of words) {
+    w.width = ctx.measureText(w.txt).width;
+    if (lw > 0 && lw + space + w.width > maxW) { lines.push([]); lw = 0; }
+    lines[lines.length - 1].push(w);
+    lw += (lw ? space : 0) + w.width;
+  }
+  const lh = size * 1.08;
+  const top = CAP_CY - ((lines.length - 1) * lh) / 2;
+  lines.forEach((line, li) => {
+    const total = line.reduce((a, w) => a + w.width, 0) + space * (line.length - 1);
+    let x = W / 2 - total / 2;
+    for (const w of line) {
+      const ativa = t >= w.ini - 0.03;
+      const agora = ativa && t < w.fim + 0.05;
+      const pop = agora ? 1 + 0.14 * (1 - ease((t - w.ini) / 0.12)) : 1;
+      const y = top + li * lh;
+      ctx.save();
+      ctx.translate(x + w.width / 2, y);
+      ctx.scale(pop, pop);
+      ctx.lineJoin = "round";
+      ctx.lineWidth = 22;
+      ctx.strokeStyle = "rgba(0,0,0,0.85)";
+      ctx.strokeText(w.txt, -w.width / 2, 4);
+      const numero = w.numero || /\d/.test(w.txt);
+      ctx.fillStyle = !ativa ? hexA(COLORS.texto, 0.55) : agora ? (numero ? COLORS.accent2 : COLORS.accent) : COLORS.texto;
+      ctx.fillText(w.txt, -w.width / 2, 4);
+      ctx.restore();
+      x += w.width + space;
+    }
+  });
+  ctx.restore();
+}
+
+/* ---------------- quadro ---------------- */
+function shotAt(t) {
+  for (let i = SHOTS.length - 1; i >= 0; i--) if (t >= SHOTS[i].ini) return i;
+  return 0;
+}
+
+function render(t) {
+  t = clamp(t, 0, DUR);
+  const i = shotAt(t);
+  const s = SHOTS[i];
+  const sp = t - s.ini;
+  // animações de entrada em segundos (não em fração da cena): cena longa não fica lenta.
+  // Na cena 1 o gancho já aparece quase pronto no quadro 0 (vira a capa do vídeo).
+  const p = i === 0 ? clamp(0.45 + sp / 0.8) : clamp(sp / Math.min(1.4, Math.max(0.3, s.fim - s.ini)));
+  if (MUNDO) {
+    ctx.clearRect(0, 0, W, H);
+    MUNDO.render(t, i, s, sp, { passe: PASSE });
+    if (PASSE) return; // passes para IA (?passe=limpo|profundidade): só a cena 3D, sem legenda nem 2D
+  } else if (FUNDO) {
+    // fundo em vídeo (ex.: renderizado no Blender), já extraído em quadros JPG pelo build
+    // a cada ~1,8 s um "corte" de enquadramento (zoom/deslocamento) para o fundo nunca ficar parado
+    if (FUNDO.img && FILM.fundo_takes) ctx.drawImage(FUNDO.img, 0, 0, W, H); // tomadas reais: já têm câmera própria e cortes
+    else if (FUNDO.img) {
+      const BEAT = 1.8, Z = [[1, 0, 0], [1.35, -80, -200], [1.15, 90, 120], [1.45, 60, -260]];
+      const b = Math.floor(sp / BEAT), k = ease((sp - b * BEAT) / 0.14);
+      const A = Z[(i + Math.max(0, b - 1)) % 4], B = Z[(i + b) % 4];
+      const z = b === 0 ? B[0] : A[0] + (B[0] - A[0]) * k, ox = b === 0 ? B[1] : A[1] + (B[1] - A[1]) * k, oy = b === 0 ? B[2] : A[2] + (B[2] - A[2]) * k;
+      const zz = z + 0.02 * (sp - b * BEAT); // deriva lenta dentro do trecho
+      ctx.drawImage(FUNDO.img, W / 2 - (W * zz) / 2 + ox, H / 2 - (H * zz) / 2 + oy, W * zz, H * zz);
+    } else drawBackground(t, i);
+  } else {
+    drawBackground(t, i);
+  }
+
+  // entrada da cena: leve zoom + fade (0,25 s)
+  const enter = i === 0 ? 1 : ease(sp / 0.25);
+  const energia = FILM.energia === "alta";
+  ctx.save();
+  ctx.globalAlpha = energia ? 1 : enter;
+  // energia alta: "soco" de zoom no corte (1,12 -> 1) e zoom lento contínuo durante a cena
+  const sc = energia ? 1 + 0.12 * (1 - ease(sp / 0.18)) + 0.035 * clamp(sp / 3) : 0.94 + 0.06 * enter;
+  ctx.translate(W / 2, VIS_CY);
+  ctx.scale(sc, sc);
+  ctx.translate(-W / 2, -VIS_CY);
+  const v = s.visual || (MUNDO || FUNDO ? { tipo: "3d" } : { tipo: "titulo", texto: s.legenda });
+  const vv = FILM.legenda_modo === "palavras" && WORDS.length ? { ...v, rotulo: undefined } : v;
+  if (v.tipo !== "3d") (VISUALS[v.tipo] || VISUALS.titulo)(vv, p, sp);
+  ctx.restore();
+
+  // flash curto no corte (energia alta)
+  if (energia && i > 0 && sp < 0.1) {
+    ctx.fillStyle = `rgba(255,255,255,${0.22 * (1 - sp / 0.1)})`;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  if (FILM.legenda_modo === "palavras" && WORDS.length) {
+    drawKaraoke(t);
+  } else if (s.legenda && !(v.tipo === "titulo" && !v.texto)) {
+    const k = i === 0 ? 1 : back(sp / 0.22);
+    const capW = SAFE.right - SAFE.left - 40;
+    const fit = fitRich(s.legenda, capW, 2, 92, 62);
+    const boxH = fit.lines.length * fit.size * 1.12 + 70;
+    ctx.save();
+    ctx.fillStyle = "rgba(0,0,0,0.38)";
+    roundRect(SAFE.left - 20, CAP_CY - boxH / 2, SAFE.right - SAFE.left + 40, boxH, 40);
+    ctx.globalAlpha = i === 0 ? 1 : clamp(sp / 0.15);
+    ctx.fill();
+    ctx.restore();
+    drawRich(s.legenda, (SAFE.left + SAFE.right) / 2, CAP_CY, { size: 92, min: 62, maxLines: 2, maxW: capW, pop: 0.9 + 0.1 * k, alpha: i === 0 ? 1 : clamp(sp / 0.12) });
+  }
+
+  // barra de progresso + fonte
+  ctx.fillStyle = hexA(COLORS.texto, 0.15);
+  ctx.fillRect(SAFE.left, 150, SAFE.right - SAFE.left, 10);
+  ctx.fillStyle = COLORS.accent;
+  ctx.fillRect(SAFE.left, 150, (SAFE.right - SAFE.left) * (t / DUR), 10);
+  const LIMPO = FILM.legenda_modo === "palavras" && WORDS.length;
+  if (FILM.assinatura && !LIMPO) plainText(FILM.assinatura, SAFE.right, 200, 34, hexA(COLORS.texto, 0.75), 700, "right");
+  if (s.fonte && !LIMPO) {
+    const f = (FILM.fontes || []).find((x) => x.id === s.fonte);
+    const label = f ? (f.curto || f.titulo || f.id) : s.fonte;
+    plainText(`Fonte: ${label}`, SAFE.left, 200, 34, hexA(COLORS.texto, 0.75), 600, "left");
+  }
+
+  if (FILM.aprovado !== true) {
+    ctx.save();
+    ctx.translate(W / 2, H / 2);
+    ctx.rotate(-Math.PI / 7);
+    plainText("RASCUNHO", 0, 0, 170, "rgba(255,60,60,0.16)", 900);
+    ctx.restore();
+  }
+}
+
+/* ---------------- tempos ---------------- */
+function buildShots(film, timing) {
+  const shots = film.shots || [];
+  if (timing && Array.isArray(timing.shots) && timing.shots.length === shots.length) {
+    return { shots: shots.map((s, i) => ({ ...s, ini: timing.shots[i].ini, fim: timing.shots[i].fim })), dur: timing.duracao };
+  }
+  let t = 0;
+  const out = shots.map((s) => {
+    const d = Math.max(1.6, wordCount(s.voz) / (film.wps || WPS) + 0.25);
+    const r = { ...s, ini: t, fim: t + d };
+    t += d;
+    return r;
+  });
+  return { shots: out, dur: t + 0.6 };
+}
+
+async function loadJson(url) {
+  try {
+    const r = await fetch(url, { cache: "no-store" });
+    return r.ok ? await r.json() : null;
+  } catch { return null; }
+}
+
+(async () => {
+  FILM = window.FILM_DATA || (await loadJson("film.json"));
+  if (!FILM) {
+    FILM = { id: "vazio", cores: {}, aprovado: true, shots: [{ voz: "", legenda: "Sem <em>film.json</em>", visual: { tipo: "titulo", texto: "Coloque um film.json ao lado do index.html", emoji: "📄" } }] };
+  }
+  const timing = window.TIMING_DATA || (await loadJson("timing.json"));
+  COLORS = Object.assign({ fundo: "#0B1020", fundo2: "#1B2450", texto: "#F8FAFC", accent: "#FACC15", accent2: "#38BDF8" }, FILM.cores || {});
+  const built = buildShots(FILM, timing);
+  SHOTS = built.shots;
+  WORDS = (timing && Array.isArray(timing.palavras)) ? timing.palavras : [];
+  CHUNKS = buildChunks(WORDS);
+  DUR = Math.round(built.dur * 1000) / 1000;
+  window.DUR = DUR;
+  window.EV = (FILM.shots || []).map((s, i) => (s.sfx ? { t: Math.max(0, SHOTS[i].ini - 0.04), sfx: s.sfx, gain: s.sfx_ganho || 0.5 } : null)).filter(Boolean);
+  window.EXPLAINER_META = { id: FILM.id, title: FILM.titulo || FILM.id, duration: DUR, events: window.EV, bgm: FILM.musica || "editorial_pulse", lang: "pt" };
+  window.SHOTS = SHOTS;
+  if (document.fonts && document.fonts.ready) await document.fonts.ready;
+  if (FILM.mundo3d) {
+    const gl = document.getElementById("gl");
+    gl.style.display = "block";
+    const THREE = await import("./three.module.js");
+    const mod = await import(`./${FILM.mundo3d}`);
+    MUNDO = await mod.criar({ THREE, canvas: gl, W, H, cores: COLORS, shots: SHOTS, film: FILM });
+  }
+  if (FILM.fundo_frames) {
+    const ff = FILM.fundo_frames;
+    FUNDO = { img: null, idx: -1, cache: new Map() };
+    const carregar = (idx) => {
+      if (FUNDO.cache.has(idx)) return FUNDO.cache.get(idx);
+      const im = new Image();
+      im.src = ff.padrao.replace("%05d", String(idx).padStart(5, "0"));
+      const pr = im.decode().then(() => im, () => null);
+      FUNDO.cache.set(idx, pr);
+      if (FUNDO.cache.size > 90) FUNDO.cache.delete(FUNDO.cache.keys().next().value);
+      return pr;
+    };
+    window.seekTo = async (t) => {
+      const idx = Math.max(1, Math.min(ff.n, Math.round(clamp(t, 0, DUR) * ff.fps) + 1));
+      if (idx !== FUNDO.idx) { FUNDO.img = await carregar(idx); FUNDO.idx = idx; carregar(Math.min(ff.n, idx + 1)); }
+      render(t);
+    };
+    await window.seekTo(0);
+  } else {
+    window.seekTo = (t) => render(t);
+    render(0);
+  }
+  window.READY = true;
+
+  if (params.get("capture") !== "1") {
+    let t0 = performance.now();
+    const loop = (now) => {
+      const t = ((now - t0) / 1000) % DUR;
+      render(t);
+      requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+  }
+})();
+</script>
+</body>
+</html>

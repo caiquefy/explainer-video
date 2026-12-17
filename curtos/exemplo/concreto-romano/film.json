@@ -1,0 +1,174 @@
+{
+  "id": "concreto-romano",
+  "titulo": "O concreto romano que se conserta sozinho",
+  "aprovado": true,
+  "energia": "alta",
+  "legenda_modo": "palavras",
+  "musica": "editorial_pulse",
+  "cores": {
+    "fundo": "#1A1208",
+    "fundo2": "#3A2612",
+    "texto": "#FFFFFF",
+    "accent": "#E8B25F",
+    "accent2": "#D0563C"
+  },
+  "fontes": [
+    {
+      "id": "brit",
+      "curto": "Britannica",
+      "titulo": "Pantheon — Britannica",
+      "url": "https://www.britannica.com/topic/Pantheon-building-Rome-Italy"
+    },
+    {
+      "id": "mit",
+      "curto": "MIT / Science Advances",
+      "titulo": "Seymour, Masic et al., Science Advances 9, eadd1602 (2023)",
+      "url": "https://doi.org/10.1126/sciadv.add1602"
+    },
+    {
+      "id": "jackson",
+      "curto": "American Mineralogist",
+      "titulo": "Jackson et al., American Mineralogist 102, 1435 (2017)",
+      "url": "https://doi.org/10.2138/am-2017-5993CCBY"
+    }
+  ],
+  "shots": [
+    {
+      "voz": "Os romanos inventaram um concreto que se conserta sozinho.",
+      "legenda": "Concreto que se <em>conserta sozinho</em>",
+      "visual": {
+        "tipo": "3d"
+      },
+      "fonte": "mit",
+      "sfx": "whoosh"
+    },
+    {
+      "voz": "A cúpula do Panteão, em Roma, está de pé há quase mil e novecentos anos. Sem nenhum ferro.",
+      "legenda": "<em>1.900 anos</em>, sem ferro",
+      "visual": {
+        "tipo": "3d"
+      },
+      "fonte": "brit",
+      "sfx": "impact"
+    },
+    {
+      "voz": "O segredo vinha de um vulcão: cinza vulcânica misturada com cal.",
+      "legenda": "Cinza de <em>vulcão</em> + cal",
+      "visual": {
+        "tipo": "3d"
+      },
+      "fonte": "jackson",
+      "sfx": "whoosh"
+    },
+    {
+      "voz": "E tinha mais: pedrinhas de cal escondidas na massa.",
+      "legenda": "Pedrinhas de <em>cal</em>",
+      "visual": {
+        "tipo": "3d"
+      },
+      "fonte": "mit",
+      "sfx": "pop"
+    },
+    {
+      "voz": "Quando aparece uma rachadura e entra água, essa cal dissolve e endurece de novo, fechando a fenda.",
+      "legenda": "A fenda se <em class=\"key2\">fecha</em>",
+      "visual": {
+        "tipo": "3d"
+      },
+      "fonte": "mit",
+      "sfx": "whoosh"
+    },
+    {
+      "voz": "No mar é ainda mais louco: a água salgada faz crescer cristais que deixam o concreto mais forte.",
+      "legenda": "O mar deixa <em>mais forte</em>",
+      "visual": {
+        "tipo": "3d"
+      },
+      "fonte": "jackson",
+      "sfx": "whoosh"
+    },
+    {
+      "voz": "Já o concreto de hoje, com ferro, pode rachar em poucas décadas quando o ferro enferruja.",
+      "legenda": "Hoje: racha em <em class=\"key2\">décadas</em>",
+      "visual": {
+        "tipo": "3d"
+      },
+      "fonte": "mit",
+      "sfx": "impact"
+    },
+    {
+      "voz": "Segue pra mais histórias reais!",
+      "legenda": "Segue pra <em>mais</em>!",
+      "visual": {
+        "tipo": "3d"
+      },
+      "sfx": "pop"
+    }
+  ],
+  "fundo_takes": [
+    {
+      "cena": 0,
+      "arquivo": "C:/Projetos IA/Biblioteca/tomadas/concreto-romano/t01-rachadura-fechando.mp4"
+    },
+    {
+      "cena": 1,
+      "arquivo": "C:/Projetos IA/Biblioteca/tomadas/concreto-romano/t02-panteao-fachada.mp4"
+    },
+    {
+      "cena": 1,
+      "arquivo": "C:/Projetos IA/Biblioteca/tomadas/concreto-romano/t03-panteao-cupula-oculo.mp4"
+    },
+    {
+      "cena": 2,
+      "arquivo": "C:/Projetos IA/Biblioteca/tomadas/concreto-romano/t04-vulcao-cinza.mp4"
+    },
+    {
+      "cena": 2,
+      "arquivo": "C:/Projetos IA/Biblioteca/tomadas/concreto-romano/t05-cinza-e-cal.mp4"
+    },
+    {
+      "cena": 3,
+      "arquivo": "C:/Projetos IA/Biblioteca/tomadas/concreto-romano/t06-pedrinhas-de-cal.mp4"
+    },
+    {
+      "cena": 4,
+      "arquivo": "C:/Projetos IA/Biblioteca/tomadas/concreto-romano/t07-agua-na-rachadura.mp4"
+    },
+    {
+      "cena": 4,
+      "arquivo": "C:/Projetos IA/Biblioteca/tomadas/concreto-romano/t08-cristais-fechando.mp4"
+    },
+    {
+      "cena": 5,
+      "arquivo": "C:/Projetos IA/Biblioteca/tomadas/concreto-romano/t09-porto-romano-ondas.mp4"
+    },
+    {
+      "cena": 5,
+      "arquivo": "C:/Projetos IA/Biblioteca/tomadas/concreto-romano/t10-cristais-no-mar.mp4"
+    },
+    {
+      "cena": 6,
+      "arquivo": "C:/Projetos IA/Biblioteca/tomadas/concreto-romano/t11-ponte-moderna-rachando.mp4"
+    },
+    {
+      "cena": 6,
+      "arquivo": "C:/Projetos IA/Biblioteca/tomadas/concreto-romano/t12-ferro-enferrujado.mp4"
+    },
+    {
+      "cena": 7,
+      "arquivo": "C:/Projetos IA/Biblioteca/tomadas/concreto-romano/t13-panteao-por-do-sol.mp4"
+    }
+  ],
+  "aprovado_hash": "e7fc18dcb75d",
+  "aprovado_em": "2026-12-17",
+  "analise": {
+    "gancho_texto": 8,
+    "curiosidade": 8,
+    "tema_jovem": 6,
+    "payoff": 8,
+    "clareza": 7,
+    "arte": 6,
+    "texto_claro": 8,
+    "comentario": "Gancho afirmativo forte e fato surpreendente; cenas Blender limpas mas simples (porto, cristais no mar, viaduto) e cor apagada; tema histórico atrai menos o público jovem."
+  }
+}

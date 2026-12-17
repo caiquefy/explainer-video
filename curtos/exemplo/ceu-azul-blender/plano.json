@@ -1,0 +1,97 @@
+{
+  "dur": 27.5,
+  "nota": "tempos estimados pela leitura; depois da voz cada trecho é reesticado (setpts) para a duração real da cena",
+  "cenas": [
+    0,
+    3.5,
+    5.8,
+    9.3,
+    12.8,
+    16.5,
+    20.0,
+    24.8,
+    27.5
+  ],
+  "chaves": [
+    {
+      "t": 0.0,
+      "elev": 62,
+      "az": 120,
+      "cam_pitch": 38,
+      "cam_fov": 72,
+      "cam_y": -60
+    },
+    {
+      "t": 3.5,
+      "elev": 60,
+      "az": 110,
+      "cam_pitch": 20,
+      "cam_fov": 70,
+      "cam_y": -60
+    },
+    {
+      "t": 5.8,
+      "elev": 58,
+      "az": 95,
+      "cam_pitch": 18,
+      "cam_fov": 70,
+      "cam_y": -59
+    },
+    {
+      "t": 9.3,
+      "elev": 56,
+      "az": 80,
+      "cam_pitch": 28,
+      "cam_fov": 72,
+      "cam_y": -58
+    },
+    {
+      "t": 12.8,
+      "elev": 55,
+      "az": 70,
+      "cam_pitch": 32,
+      "cam_fov": 74,
+      "cam_y": -58
+    },
+    {
+      "t": 16.5,
+      "elev": 52,
+      "az": 55,
+      "cam_pitch": 48,
+      "cam_fov": 82,
+      "cam_y": -58
+    },
+    {
+      "t": 20.0,
+      "elev": 3.0,
+      "az": 8,
+      "cam_pitch": 10,
+      "cam_fov": 66,
+      "cam_y": -57
+    },
+    {
+      "t": 21.6,
+      "elev": 0.6,
+      "az": 4,
+      "cam_pitch": 9,
+      "cam_fov": 62,
+      "cam_y": -56
+    },
+    {
+      "t": 24.8,
+      "elev": 0.3,
+      "az": 3,
+      "cam_pitch": 8,
+      "cam_fov": 60,
+      "cam_y": -55
+    },
+    {
+      "t": 27.5,
+      "elev": 0.2,
+      "az": 3,
+      "cam_pitch": 8,
+      "cam_fov": 58,
+      "cam_y": -50
+    }
+  ]
+}

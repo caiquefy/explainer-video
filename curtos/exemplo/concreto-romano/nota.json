@@ -1,0 +1,35 @@
+{
+  "arquivo": "concreto-romano.mp4",
+  "medidas": {
+    "duracao": 32.0,
+    "mudancas": 31,
+    "intervalo_medio": 1.03,
+    "maior_trecho_parado": 2.5,
+    "primeira_mudanca": 1.25,
+    "movimento": 12.76,
+    "movimento_2s": 6.52,
+    "brilho": 103.1,
+    "colorido": 25.8,
+    "tem_audio": true,
+    "lufs": -14.0,
+    "inicio_voz": 0.0,
+    "buracos": [],
+    "silencio_pct": 2.2
+  },
+  "tecnica": {
+    "gancho": 10,
+    "ritmo": 10,
+    "duracao": 7,
+    "movimento": 10,
+    "cor": 5,
+    "audio": 10
+  },
+  "nota_tecnica": 9.1,
+  "nota": 8,
+  "veredito": "bom, ajustar antes de postar",
+  "dicas": [
+    "Cor: visual escuro e apagado. Use fundo com contraste e 1–2 cores vivas de destaque."
+  ],
+  "nota_conteudo": 7.3,
+  "comentario": "Gancho afirmativo forte e fato surpreendente; cenas Blender limpas mas simples (porto, cristais no mar, viaduto) e cor apagada; tema histórico atrai menos o público jovem."
+}

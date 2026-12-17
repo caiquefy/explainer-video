@@ -1,0 +1,73 @@
+{
+  "id": "explica-ai",
+  "nome": "Explica Aí",
+  "handle": "@explicaaiibr",
+  "plataforma": "tiktok",
+  "ativo": true,
+  "nicho": "Curiosidades de ciência do dia a dia, explicadas em ~30 s com animação e narração",
+  "idioma": "pt-BR",
+  "bio": "🧠 Perguntas que você nunca fez, explicadas em 30s\n🎬 Vídeo novo todo dia, 12h e 19h",
+  "ritmo": {
+    "videos_por_dia": 2,
+    "producao": [
+      "12:41",
+      "17:41"
+    ],
+    "fuso": "America/Sao_Paulo",
+    "postar_sem_revisao": true
+  },
+  "formato": {
+    "duracao_s": [
+      25,
+      40
+    ],
+    "proporcao": "9:16",
+    "pipeline": "motion-educator",
+    "gancho": "pergunta no 1º segundo",
+    "fecho": "Segue pra mais curiosidades!"
+  },
+  "voz": {
+    "app": "VoiceStudio",
+    "engine": "omnivoice",
+    "perfil": "Narrador",
+    "perfil_id": "9ee0d091",
+    "id_antigo": "8e21bb98",
+    "referencia": "C:/Projetos IA/Biblioteca/vozes/narrador-explica-ai/referencia.wav",
+    "idioma": "pt",
+    "seed": 42
+  },
+  "visual": {
+    "accent": "#5fa8ff",
+    "accent2": "#ff9a3c",
+    "referencias": [
+      "compartilhado/pipeline/gelo-flutua-film.tgz",
+      "compartilhado/pipeline/ceu-azul-film.tgz"
+    ]
+  },
+  "legenda": {
+    "cta": "Segue para mais curiosidades todo dia 🧠",
+    "hashtags": [
+      "#ciencia",
+      "#curiosidades",
+      "#explicaai",
+      "#aprendanotiktok",
+      "#fyp"
+    ],
+    "hashtag_tema": true
+  },
+  "robo": {
+    "perfil_navegador": ".tiktok-profile",
+    "comando_upload": ".venv\\Scripts\\python.exe tiktok_upload.py upload --canal explica-ai VIDEO LEGENDA.txt --headless"
+  },
+  "tarefas_agendadas": {
+    "producao": "trig_013EgDneWuFq2v5idiCNYHQV",
+    "pauta": "trig_01B8baMZTng8V83Bs6VKeGCs",
+    "relatorio": "trig_01KCncLKzG5MjiBqSdMYkRgy"
+  },
+  "criado_em": "2026-12-02",
+  "youtube": {
+    "ativo": true,
+    "channel_id": "UCYAK5E7Qx3PN7LjLwGDX9BA",
+    "handle": "@explicaaiibrasil"
+  }
+}

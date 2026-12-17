@@ -8,6 +8,7 @@ Welcome! This repository is an open-source (MIT) pure-code motion graphics & You
 - **Engine & CLI Architecture**: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - **100+ YouTube 3D & Animation Styles and Developer Launches** (132 templates): [`styles/INDEX.md`](styles/INDEX.md)
 - **Antigravity Interactive Studio MCP Server**: [`core/mcp/server.mjs`](core/mcp/server.mjs)
+- **Vídeos curtos 9:16 em PT-BR narrados pelo VoiceStudio (fluxo deste fork)**: [`curtos/README.md`](curtos/README.md)
 
 ## Golden Guardrails
 1. **Deterministic Frame Function**: Scene visuals must depend strictly on `t` (seconds). Never use `Math.random()` or wall-clock `Date.now()`.

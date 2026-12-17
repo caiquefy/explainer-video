@@ -1,0 +1,153 @@
+{
+  "id": "ceu-azul-blender",
+  "titulo": "Por que o céu é azul? (fundo Blender)",
+  "aprovado": true,
+  "musica": "editorial_pulse",
+  "cores": {
+    "fundo": "#0A1230",
+    "fundo2": "#1E3A8A",
+    "texto": "#F8FAFC",
+    "accent": "#FACC15",
+    "accent2": "#38BDF8"
+  },
+  "fontes": [
+    {
+      "id": "nasa",
+      "curto": "NASA Space Place",
+      "titulo": "Why Is the Sky Blue? — NASA Space Place",
+      "url": "https://spaceplace.nasa.gov/blue-sky/"
+    },
+    {
+      "id": "noaa",
+      "curto": "NOAA SciJinks",
+      "titulo": "Why Is the Sky Blue? — NOAA SciJinks",
+      "url": "https://scijinks.gov/blue-sky/"
+    }
+  ],
+  "shots": [
+    {
+      "voz": "A luz do Sol é branca. Então por que o céu é azul?",
+      "legenda": "Por que o céu é <em>azul</em>?",
+      "visual": {
+        "tipo": "3d"
+      },
+      "sfx": "whoosh"
+    },
+    {
+      "voz": "Porque o branco é todas as cores misturadas.",
+      "legenda": "Branco = <em>todas</em> as cores",
+      "visual": {
+        "tipo": "3d"
+      },
+      "fonte": "nasa",
+      "sfx": "pop"
+    },
+    {
+      "voz": "Quando essa luz bate no ar, cada cor se espalha de um jeito.",
+      "legenda": "Cada cor se <em>espalha</em>",
+      "visual": {
+        "tipo": "3d"
+      },
+      "fonte": "nasa"
+    },
+    {
+      "voz": "E o azul, que tem a onda mais curta, se espalha muito mais.",
+      "legenda": "O azul se espalha <em class=\"key2\">mais</em>",
+      "visual": {
+        "tipo": "3d"
+      },
+      "fonte": "noaa",
+      "sfx": "pop"
+    },
+    {
+      "voz": "Ele ricocheteia pelo céu inteiro, e chega no seu olho de todas as direções.",
+      "legenda": "Azul vindo de <em class=\"key2\">todo lado</em>",
+      "visual": {
+        "tipo": "3d"
+      },
+      "fonte": "nasa",
+      "sfx": "whoosh"
+    },
+    {
+      "voz": "Mas no fim da tarde, a luz do Sol atravessa muito mais ar.",
+      "legenda": "No fim da tarde: <em>mais ar</em>",
+      "visual": {
+        "tipo": "3d"
+      },
+      "fonte": "nasa"
+    },
+    {
+      "voz": "O azul se espalha no caminho, e o que sobra pra você é o laranja e o vermelho.",
+      "legenda": "Sobra o <em>vermelho</em>",
+      "visual": {
+        "tipo": "3d"
+      },
+      "fonte": "nasa",
+      "sfx": "chime"
+    },
+    {
+      "voz": "Segue pra mais explicações rápidas assim.",
+      "legenda": "Segue pra <em>mais</em>!",
+      "visual": {
+        "tipo": "3d"
+      },
+      "sfx": "pop"
+    }
+  ],
+  "energia": "alta",
+  "legenda_modo": "palavras",
+  "analise": {
+    "gancho_texto": 6,
+    "curiosidade": 6,
+    "tema_jovem": 5,
+    "payoff": 7,
+    "clareza": 8,
+    "arte": 7,
+    "texto_claro": 8,
+    "nota": "Pergunta clássica (muita gente já viu a resposta); fundo real do Blender dá cara profissional; falta um elemento-surpresa no gancho."
+  },
+  "aprovado_hash": "82e5811335c9",
+  "aprovado_em": "2026-12-17",
+  "fundo_takes": [
+    {
+      "cena": 0,
+      "arquivo": "takes/t01-sol-entre-nuvens.mp4"
+    },
+    {
+      "cena": 1,
+      "arquivo": "takes/t02-prisma-arco-iris.mp4"
+    },
+    {
+      "cena": 2,
+      "arquivo": "takes/t03-raios-de-luz-no-ar.mp4"
+    },
+    {
+      "cena": 3,
+      "arquivo": "takes/t04-ondas-vermelha-azul.mp4"
+    },
+    {
+      "cena": 4,
+      "arquivo": "takes/t05-azul-ricocheteia.mp4"
+    },
+    {
+      "cena": 4,
+      "arquivo": "takes/t06-ceu-inteiro-azul.mp4"
+    },
+    {
+      "cena": 5,
+      "arquivo": "takes/t07-terra-atmosfera-raios.mp4"
+    },
+    {
+      "cena": 6,
+      "arquivo": "takes/t08-sol-baixo-no-mar.mp4"
+    },
+    {
+      "cena": 6,
+      "arquivo": "takes/t09-nuvens-pegando-fogo.mp4"
+    },
+    {
+      "cena": 7,
+      "arquivo": "takes/t10-por-do-sol-final.mp4"
+    }
+  ]
+}
