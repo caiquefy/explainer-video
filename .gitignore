@@ -19,3 +19,9 @@ curtos/exemplo/*/roteiro.txt
 curtos/exemplo/*/storyboard.md
 curtos/exemplo/ceu-azul-blender/roteiro.txt
 curtos/exemplo/ceu-azul-blender/storyboard.md
+# mídia produzida (tomadas, vídeos finais, narrações) fica no PC, nunca no git
+curtos/**/*.mp4
+curtos/**/*.mov
+curtos/**/*.webm
+curtos/**/*.mp3
+curtos/**/*.wav
