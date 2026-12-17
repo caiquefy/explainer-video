@@ -376,7 +376,25 @@ export function prepareStage(filmDir, { semTiming = false, cfg = CANAL_PADRAO, f
     if (!fs.existsSync(src)) die(`fundo_video não encontrado: ${src}`);
     const fdir = path.join(tmp, "fundo");
     fs.mkdirSync(fdir);
-    const r = spawnSync("ffmpeg", ["-loglevel", "error", "-i", src, "-vf", "fps=30,scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920", "-q:v", "3", path.join(fdir, "f%05d.jpg")], { stdio: "inherit" });
+    // fundo_plano (plano.json com "cenas": limites de cada cena no vídeo de fundo): cada trecho é
+    // esticado/encolhido para a duração real da cena (voz) ou estimada (rascunho sem voz).
+    let vf = "fps=30,scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920";
+    if (raw.fundo_plano) {
+      const plano = JSON.parse(fs.readFileSync(path.resolve(p.dir, raw.fundo_plano), "utf-8"));
+      const lim = plano.cenas || [];
+      const timing = !semTiming && fs.existsSync(p.timing) ? JSON.parse(fs.readFileSync(p.timing, "utf-8")) : null;
+      const alvo = shotTimes(raw, timing, staged.wps || WPS);
+      if (lim.length === alvo.shots.length + 1) {
+        const partes = alvo.shots.map((sh, i) => {
+          const a0 = lim[i], a1 = lim[i + 1];
+          const fim = i === alvo.shots.length - 1 ? alvo.dur : sh.fim;
+          const k = (fim - sh.ini) / Math.max(0.1, a1 - a0);
+          return `[0:v]trim=start=${a0}:end=${a1},setpts=(PTS-STARTPTS)*${k.toFixed(4)}[s${i}]`;
+        });
+        vf = `${partes.join(";")};${alvo.shots.map((_, i) => `[s${i}]`).join("")}concat=n=${alvo.shots.length}:v=1:a=0,${vf}`;
+      } else console.warn(`aviso: fundo_plano tem ${lim.length} limites, esperado ${alvo.shots.length + 1}; fundo sem ajuste`);
+    }
+    const r = spawnSync("ffmpeg", ["-loglevel", "error", "-i", src, raw.fundo_plano ? "-filter_complex" : "-vf", vf, "-q:v", "3", path.join(fdir, "f%05d.jpg")], { stdio: "inherit" });
     if (r.status !== 0) die("ffmpeg falhou ao extrair o fundo_video");
     staged.fundo_frames = { padrao: "fundo/f%05d.jpg", fps: 30, n: fs.readdirSync(fdir).length };
     fs.writeFileSync(path.join(tmp, "film.json"), JSON.stringify(staged));

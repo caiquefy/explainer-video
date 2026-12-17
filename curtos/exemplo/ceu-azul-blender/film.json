@@ -115,5 +115,6 @@
   ],
   "energia": "alta",
   "legenda_modo": "palavras",
-  "fundo_video": "fundo.mp4"
+  "fundo_video": "fundo.mp4",
+  "fundo_plano": "plano.json"
 }
