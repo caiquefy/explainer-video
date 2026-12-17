@@ -407,7 +407,7 @@ function drawKaraoke(t) {
   const words = c.ws.map((w) => ({ ...w, txt: w.w.replace(/[.,!?;:…]+$/, "").toUpperCase() }));
   // quebra em até 2 linhas
   const maxW = SAFE.right - SAFE.left - 20;
-  const space = ctx.measureText(" ").width;
+  const space = ctx.measureText(" ").width + 22; // o contorno grosso (22 px) come o espaço entre palavras
   const lines = [[]];
   let lw = 0;
   for (const w of words) {

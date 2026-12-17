@@ -1,7 +1,7 @@
 {
   "id": "ceu-azul-blender",
   "titulo": "Por que o céu é azul? (fundo Blender)",
-  "aprovado": false,
+  "aprovado": true,
   "musica": "editorial_pulse",
   "cores": {
     "fundo": "#0A1230",
@@ -116,5 +116,17 @@
   "energia": "alta",
   "legenda_modo": "palavras",
   "fundo_video": "fundo.mp4",
-  "fundo_plano": "plano.json"
+  "fundo_plano": "plano.json",
+  "analise": {
+    "gancho_texto": 6,
+    "curiosidade": 6,
+    "tema_jovem": 5,
+    "payoff": 7,
+    "clareza": 8,
+    "arte": 7,
+    "texto_claro": 8,
+    "nota": "Pergunta clássica (muita gente já viu a resposta); fundo real do Blender dá cara profissional; falta um elemento-surpresa no gancho."
+  },
+  "aprovado_hash": "4ef6e92380ba",
+  "aprovado_em": "2026-12-17"
 }

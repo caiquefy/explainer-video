@@ -1,33 +1,41 @@
 {
-  "arquivo": "ceu-azul-blender-rascunho.mp4",
+  "arquivo": "ceu-azul-blender.mp4",
   "medidas": {
-    "duracao": 27.0,
-    "mudancas": 10,
-    "intervalo_medio": 2.7,
-    "maior_trecho_parado": 10.8,
-    "primeira_mudanca": 5.25,
-    "movimento": 4.19,
-    "movimento_2s": 2.88,
-    "brilho": 131.3,
-    "colorido": 50.3,
+    "duracao": 23.2,
+    "mudancas": 14,
+    "intervalo_medio": 1.66,
+    "maior_trecho_parado": 3.2,
+    "primeira_mudanca": 1.75,
+    "movimento": 6.14,
+    "movimento_2s": 5.92,
+    "brilho": 133.6,
+    "colorido": 50.5,
     "tem_audio": true,
-    "lufs": -15.8,
+    "lufs": -13.9,
     "inicio_voz": 0.0,
     "buracos": [],
-    "silencio_pct": 0.0
+    "silencio_pct": 3.6
   },
   "tecnica": {
-    "gancho": 7,
-    "ritmo": 5,
+    "gancho": 10,
+    "ritmo": 10,
     "duracao": 10,
-    "movimento": 7,
+    "movimento": 10,
     "cor": 10,
     "audio": 10
   },
-  "nota_tecnica": 7.7,
-  "nota": 7.7,
-  "veredito": "bom, ajustar",
-  "dicas": [
-    "Ritmo: muda a imagem a cada 2.7 s e fica 11 s sem mudar. Para jovem, corte a cada 1,5–2,5 s."
-  ]
+  "nota_tecnica": 10.0,
+  "conteudo": {
+    "gancho_texto": 6,
+    "curiosidade": 6,
+    "tema_jovem": 5,
+    "payoff": 7,
+    "clareza": 8,
+    "arte": 7,
+    "texto_claro": 8
+  },
+  "nota_conteudo": 6.7,
+  "nota": 8.5,
+  "veredito": "potencial viral",
+  "dicas": []
 }
