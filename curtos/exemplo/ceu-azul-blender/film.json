@@ -1,0 +1,119 @@
+{
+  "id": "ceu-azul-blender",
+  "titulo": "Por que o céu é azul? (fundo Blender)",
+  "aprovado": false,
+  "musica": "editorial_pulse",
+  "cores": {
+    "fundo": "#0A1230",
+    "fundo2": "#1E3A8A",
+    "texto": "#F8FAFC",
+    "accent": "#FACC15",
+    "accent2": "#38BDF8"
+  },
+  "fontes": [
+    {
+      "id": "nasa",
+      "curto": "NASA Space Place",
+      "titulo": "Why Is the Sky Blue? — NASA Space Place",
+      "url": "https://spaceplace.nasa.gov/blue-sky/"
+    },
+    {
+      "id": "noaa",
+      "curto": "NOAA SciJinks",
+      "titulo": "Why Is the Sky Blue? — NOAA SciJinks",
+      "url": "https://scijinks.gov/blue-sky/"
+    }
+  ],
+  "shots": [
+    {
+      "voz": "A luz do Sol é branca. Então por que o céu é azul?",
+      "legenda": "Por que o céu é <em>azul</em>?",
+      "visual": {
+        "tipo": "3d"
+      },
+      "sfx": "whoosh"
+    },
+    {
+      "voz": "Porque o branco é todas as cores misturadas.",
+      "legenda": "Branco = <em>todas</em> as cores",
+      "visual": {
+        "tipo": "lista",
+        "itens": [
+          "Vermelho",
+          "Verde",
+          "Azul"
+        ]
+      },
+      "fonte": "nasa",
+      "sfx": "pop"
+    },
+    {
+      "voz": "Quando essa luz bate no ar, cada cor se espalha de um jeito.",
+      "legenda": "Cada cor se <em>espalha</em>",
+      "visual": {
+        "tipo": "3d"
+      },
+      "fonte": "nasa"
+    },
+    {
+      "voz": "E o azul, que tem a onda mais curta, se espalha muito mais.",
+      "legenda": "O azul se espalha <em class=\"key2\">mais</em>",
+      "visual": {
+        "tipo": "comparacao",
+        "itens": [
+          {
+            "rotulo": "Vermelho",
+            "valor": 750,
+            "texto": "750 nm",
+            "cor": "#F87171"
+          },
+          {
+            "rotulo": "Azul",
+            "valor": 400,
+            "texto": "400 nm",
+            "cor": "#38BDF8"
+          }
+        ]
+      },
+      "fonte": "noaa",
+      "sfx": "pop"
+    },
+    {
+      "voz": "Ele ricocheteia pelo céu inteiro, e chega no seu olho de todas as direções.",
+      "legenda": "Azul vindo de <em class=\"key2\">todo lado</em>",
+      "visual": {
+        "tipo": "3d"
+      },
+      "fonte": "nasa",
+      "sfx": "whoosh"
+    },
+    {
+      "voz": "Mas no fim da tarde, a luz do Sol atravessa muito mais ar.",
+      "legenda": "No fim da tarde: <em>mais ar</em>",
+      "visual": {
+        "tipo": "3d"
+      },
+      "fonte": "nasa"
+    },
+    {
+      "voz": "O azul se espalha no caminho, e o que sobra pra você é o laranja e o vermelho.",
+      "legenda": "Sobra o <em>vermelho</em>",
+      "visual": {
+        "tipo": "3d"
+      },
+      "fonte": "nasa",
+      "sfx": "chime"
+    },
+    {
+      "voz": "Segue pra mais explicações rápidas assim.",
+      "legenda": "Segue pra <em>mais</em>!",
+      "visual": {
+        "tipo": "3d"
+      },
+      "sfx": "pop"
+    }
+  ],
+  "energia": "alta",
+  "legenda_modo": "palavras",
+  "fundo_video": "fundo.mp4"
+}
