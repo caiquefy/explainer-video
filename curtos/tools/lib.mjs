@@ -7,6 +7,7 @@ import os from "node:os";
 import path from "node:path";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
+import { hwaccelArgs } from "../../core/render/gpu.mjs";
 
 export const CURTOS_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const TEMPLATE_HTML = path.join(CURTOS_ROOT, "template", "index.html");
@@ -391,7 +392,7 @@ export function prepareStage(filmDir, { semTiming = false, cfg = CANAL_PADRAO, f
       if (!fs.existsSync(sl.arq)) die(`tomada não encontrada: ${sl.arq}`);
       const r = spawnSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", sl.arq], { encoding: "utf-8" });
       const dsrc = parseFloat(r.stdout) || sl.d;
-      args.push("-i", sl.arq);
+      args.push(...hwaccelArgs(), "-i", sl.arq);
       fc.push(`[${j}:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1,setpts=(PTS-STARTPTS)*${(sl.d / dsrc).toFixed(4)},fps=30,trim=duration=${sl.d.toFixed(3)}[t${j}]`);
     });
     fc.push(`${slots.map((_, j) => `[t${j}]`).join("")}concat=n=${slots.length}:v=1:a=0[v]`);
