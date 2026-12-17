@@ -151,7 +151,7 @@ if (isMain) {
   console.log(`${film.shots.length} cenas, ${times.dur.toFixed(1)} s${times.real ? " (take)" : " (estimado)"}, ${erros.length} erro(s), ${avisos.length} aviso(s). Tabela: ${p.storyboardMd}`);
   if (opt.png) console.log(`folha de contato: ${await contactSheet(p, film, times, cfg)}`);
   if (opt.aprovar) {
-    if (erros.length) die("não aprovei: corrija os erros primeiro.");
+    if (erros.some((e) => !e.startsWith("film.json mudou depois da aprovação"))) die("não aprovei: corrija os erros primeiro.");
     film.aprovado = true;
     film.aprovado_hash = contentHash(film);
     film.aprovado_em = new Date().toISOString().slice(0, 10);
