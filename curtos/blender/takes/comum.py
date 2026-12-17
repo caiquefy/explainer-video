@@ -39,6 +39,8 @@ def _args():
     ap.add_argument("--fim", type=int, default=0)
     ap.add_argument("--sem-blur", action="store_true")
     ap.add_argument("--rapido", action="store_true")
+    ap.add_argument("--passo", type=int, default=2, help="modo rapido: renderiza 1 a cada N quadros (2 = 12 qps, 3 = 8 qps)")
+    ap.add_argument("--leve", action="store_true", help="modo rapido: Eevee com menos amostras e volume mais grosso")
     return ap.parse_args(argv)
 
 
@@ -120,7 +122,7 @@ def iniciar(engine="eevee", amostras=64, look="AgX - Medium High Contrast", expo
     a.vetor_blur = bool(a.args.rapido and motion_blur and not a.args.sem_blur)
     if a.args.rapido:
         r.resolution_x, r.resolution_y = 540, 960
-        sc.frame_step = 2                    # 1,3,...: 12 qps na mesma linha do tempo de 24 qps
+        sc.frame_step = max(1, a.args.passo)  # 2: 1,3,...,73 (12 qps); 3: 1,4,...,73 (8 qps)
         sc.frame_end = QUADROS + 1           # ate 73 (o RIFE precisa do quadro final para interpolar o 72)
         motion_blur = False                  # trocado pelo Vector Blur no compositor
         sc.view_layers[0].use_pass_vector = a.vetor_blur
@@ -519,8 +521,27 @@ def vetor_blur(a, amostras=16, obturador=0.5):
 
 
 # ---------------- saida ----------------
+LEVE = {"taa": 20, "vol": 48, "vol_sombra": 12}   # tetos do --leve (Eevee)
+
+
+def aplicar_leve(a):
+    """--leve: corta amostras do Eevee e engrossa o volume. Roda no fim, depois dos ajustes da tomada."""
+    if a.engine == "cycles":
+        a.sc.cycles.samples = min(a.sc.cycles.samples, 64)
+        return
+    ee = a.sc.eevee
+    tryset(ee, taa_render_samples=min(ee.taa_render_samples, LEVE["taa"]))
+    tryset(ee, volumetric_samples=min(ee.volumetric_samples, LEVE["vol"]))
+    tryset(ee, volumetric_shadow_samples=min(ee.volumetric_shadow_samples, LEVE["vol_sombra"]))
+    if str(ee.volumetric_tile_size) in ("1", "2"):
+        tryset(ee, volumetric_tile_size="4")
+    print(f"[leve] taa {ee.taa_render_samples}  volume {ee.volumetric_samples}  tile {ee.volumetric_tile_size}")
+
+
 def finalizar(a, salvar_como=None):
     sc, args = a.sc, a.args
+    if args.rapido and args.leve:
+        aplicar_leve(a)
     if getattr(a, "vetor_blur", False):
         vetor_blur(a)
     if salvar_como:

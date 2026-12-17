@@ -10,6 +10,7 @@ import path from "node:path";
 import { spawn, execFileSync } from "node:child_process";
 import { startStaticServer, REPO_ROOT, isDirectCliRun, resolvePythonBin } from "./server.mjs";
 import { launchHeadlessBrowser, resolveTargetUrl } from "./browser.mjs";
+import { videoEncoderArgs } from "./gpu.mjs";
 
 export async function renderExplainer({
   target,
@@ -129,12 +130,7 @@ export async function renderExplainer({
         ffArgs.push("-vf", "pad=ceil(iw/2)*2:ceil(ih/2)*2");
       }
       ffArgs.push(
-        "-c:v",
-        "libx264",
-        "-preset",
-        "fast",
-        "-crf",
-        "18",
+        ...videoEncoderArgs({ crf: 18 }),
         "-pix_fmt",
         "yuv420p",
         "-movflags",
