@@ -59,7 +59,12 @@ function parseRich(src) {
   const re = /<em(\s+class="key2")?>(.*?)<\/em>/g;
   let last = 0, m;
   const push = (text, tone) => {
-    for (const w of text.split(/(\s+)/)) if (w && !/^\s+$/.test(w)) out.push({ w, tone });
+    for (const w of text.split(/(\s+)/)) {
+      if (!w || /^\s+$/.test(w)) continue;
+      // pontuação colada depois de </em> ("azul</em>?") fica junto da palavra, sem espaço
+      if (/^[.,!?;:…]+$/.test(w) && out.length && !/^\s/.test(text)) out[out.length - 1].w += w;
+      else out.push({ w, tone });
+    }
   };
   while ((m = re.exec(src))) {
     push(src.slice(last, m.index), 0);
@@ -458,7 +463,15 @@ function render(t) {
     if (PASSE) return; // passes para IA (?passe=limpo|profundidade): só a cena 3D, sem legenda nem 2D
   } else if (FUNDO) {
     // fundo em vídeo (ex.: renderizado no Blender), já extraído em quadros JPG pelo build
-    if (FUNDO.img) ctx.drawImage(FUNDO.img, 0, 0, W, H); else drawBackground(t, i);
+    // a cada ~1,8 s um "corte" de enquadramento (zoom/deslocamento) para o fundo nunca ficar parado
+    if (FUNDO.img) {
+      const BEAT = 1.8, Z = [[1, 0, 0], [1.35, -80, -200], [1.15, 90, 120], [1.45, 60, -260]];
+      const b = Math.floor(sp / BEAT), k = ease((sp - b * BEAT) / 0.14);
+      const A = Z[(i + Math.max(0, b - 1)) % 4], B = Z[(i + b) % 4];
+      const z = b === 0 ? B[0] : A[0] + (B[0] - A[0]) * k, ox = b === 0 ? B[1] : A[1] + (B[1] - A[1]) * k, oy = b === 0 ? B[2] : A[2] + (B[2] - A[2]) * k;
+      const zz = z + 0.02 * (sp - b * BEAT); // deriva lenta dentro do trecho
+      ctx.drawImage(FUNDO.img, W / 2 - (W * zz) / 2 + ox, H / 2 - (H * zz) / 2 + oy, W * zz, H * zz);
+    } else drawBackground(t, i);
   } else {
     drawBackground(t, i);
   }
