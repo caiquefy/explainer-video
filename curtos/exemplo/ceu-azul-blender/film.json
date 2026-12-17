@@ -37,12 +37,7 @@
       "voz": "Porque o branco é todas as cores misturadas.",
       "legenda": "Branco = <em>todas</em> as cores",
       "visual": {
-        "tipo": "lista",
-        "itens": [
-          "Vermelho",
-          "Verde",
-          "Azul"
-        ]
+        "tipo": "3d"
       },
       "fonte": "nasa",
       "sfx": "pop"
@@ -59,21 +54,7 @@
       "voz": "E o azul, que tem a onda mais curta, se espalha muito mais.",
       "legenda": "O azul se espalha <em class=\"key2\">mais</em>",
       "visual": {
-        "tipo": "comparacao",
-        "itens": [
-          {
-            "rotulo": "Vermelho",
-            "valor": 750,
-            "texto": "750 nm",
-            "cor": "#F87171"
-          },
-          {
-            "rotulo": "Azul",
-            "valor": 400,
-            "texto": "400 nm",
-            "cor": "#38BDF8"
-          }
-        ]
+        "tipo": "3d"
       },
       "fonte": "noaa",
       "sfx": "pop"

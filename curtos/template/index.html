@@ -464,7 +464,8 @@ function render(t) {
   } else if (FUNDO) {
     // fundo em vídeo (ex.: renderizado no Blender), já extraído em quadros JPG pelo build
     // a cada ~1,8 s um "corte" de enquadramento (zoom/deslocamento) para o fundo nunca ficar parado
-    if (FUNDO.img) {
+    if (FUNDO.img && FILM.fundo_takes) ctx.drawImage(FUNDO.img, 0, 0, W, H); // tomadas reais: já têm câmera própria e cortes
+    else if (FUNDO.img) {
       const BEAT = 1.8, Z = [[1, 0, 0], [1.35, -80, -200], [1.15, 90, 120], [1.45, 60, -260]];
       const b = Math.floor(sp / BEAT), k = ease((sp - b * BEAT) / 0.14);
       const A = Z[(i + Math.max(0, b - 1)) % 4], B = Z[(i + b) % 4];
