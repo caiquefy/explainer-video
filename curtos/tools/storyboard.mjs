@@ -56,8 +56,16 @@ export function checkFilm(film, timing, cfg = CANAL_PADRAO) {
     const temDado = NUM_PALAVRAS.test(plain(s.voz)) || NUM_PALAVRAS.test(leg) || tipo === "numero" || tipo === "comparacao" || tipo === "escala";
     if (s.fonte && !fontes.has(s.fonte)) erros.push(`${n}: fonte "${s.fonte}" não está em "fontes"`);
     if (temDado && !s.fonte) erros.push(`${n}: tem número/dado e não tem "fonte"`);
+    // regra: nenhuma tomada fica mais de take_max_s na tela (zoom na mesma tomada não conta como corte)
+    const nt = Array.isArray(film.fundo_takes) ? film.fundo_takes.filter((k) => k.cena === i).length : 1;
+    const fimCena = i === shots.length - 1 ? times.dur : times.shots[i].fim;
+    const slot = (fimCena - times.shots[i].ini) / Math.max(1, nt);
+    const tmax = cfg.take_max_s ?? 3;
+    if (Array.isArray(film.fundo_takes) && nt === 0) erros.push(`${n}: sem tomada em fundo_takes`);
+    else if (slot > tmax + 0.05) (times.real ? erros : avisos).push(`${n}: tomada de ${slot.toFixed(1)} s na tela (máx. ${tmax} s); ponha mais tomadas nesta cena`);
   });
 
+  if (film.fundo_video && !Array.isArray(film.fundo_takes)) erros.push("fundo_video é uma tomada contínua só; use fundo_takes (uma tomada diferente a cada ≤3 s)");
   if (times.dur > Dur.limite) erros.push(`duração ${times.dur.toFixed(1)} s (máx. ${Dur.limite})`);
   else if (times.dur < Dur.ideal_min || times.dur > Dur.ideal_max) avisos.push(`duração ${times.dur.toFixed(1)} s (ideal ${Dur.ideal_min}–${Dur.ideal_max} s)`);
   if (film.aprovado === true && film.aprovado_hash && film.aprovado_hash !== contentHash(film)) {

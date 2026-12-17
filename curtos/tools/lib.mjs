@@ -70,6 +70,7 @@ export const CANAL_PADRAO = {
   legenda_modo: "frase", // "palavras" = legenda palavra a palavra no ritmo da voz (precisa do take)
   energia: "normal", // "alta" = soco de zoom e flash em cada corte
   nota_minima: 0, // 0 = só calcula; ex.: 7 = vídeo abaixo de 7 não vai para a pasta de saída
+  take_max_s: 3, // nenhuma tomada fica mais que isso na tela
 };
 
 // Campos com tipo diferente do padrão (ex.: um canal.json de outro sistema com "duracao": 30)
@@ -370,7 +371,36 @@ export function prepareStage(filmDir, { semTiming = false, cfg = CANAL_PADRAO, f
   if (rascunho) staged.aprovado = false; // prévia sempre leva a marca d'água
   fs.writeFileSync(path.join(tmp, "film.json"), JSON.stringify(staged));
   if (!semTiming && fs.existsSync(p.timing)) fs.copyFileSync(p.timing, path.join(tmp, "timing.json"));
-  if (raw.fundo_video) {
+  if (Array.isArray(raw.fundo_takes) && raw.fundo_takes.length) {
+    // várias tomadas (clipes) de fundo: cada cena divide o tempo igualmente entre as suas tomadas,
+    // e cada clipe é esticado/encolhido para caber no seu trecho. Vira quadros JPG a 30 qps.
+    const timing = !semTiming && fs.existsSync(p.timing) ? JSON.parse(fs.readFileSync(p.timing, "utf-8")) : null;
+    const alvo = shotTimes(raw, timing, staged.wps || WPS);
+    const slots = [];
+    alvo.shots.forEach((sh, i) => {
+      const ks = raw.fundo_takes.filter((k) => k.cena === i);
+      const fim = i === alvo.shots.length - 1 ? alvo.dur : sh.fim;
+      const d = (fim - sh.ini) / Math.max(1, ks.length);
+      ks.forEach((k) => slots.push({ arq: path.resolve(p.dir, k.arquivo), d }));
+    });
+    const fdir = path.join(tmp, "fundo");
+    fs.mkdirSync(fdir);
+    const args = ["-loglevel", "error"];
+    const fc = [];
+    slots.forEach((sl, j) => {
+      if (!fs.existsSync(sl.arq)) die(`tomada não encontrada: ${sl.arq}`);
+      const r = spawnSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", sl.arq], { encoding: "utf-8" });
+      const dsrc = parseFloat(r.stdout) || sl.d;
+      args.push("-i", sl.arq);
+      fc.push(`[${j}:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1,setpts=(PTS-STARTPTS)*${(sl.d / dsrc).toFixed(4)},fps=30,trim=duration=${sl.d.toFixed(3)}[t${j}]`);
+    });
+    fc.push(`${slots.map((_, j) => `[t${j}]`).join("")}concat=n=${slots.length}:v=1:a=0[v]`);
+    args.push("-filter_complex", fc.join(";"), "-map", "[v]", "-q:v", "3", path.join(fdir, "f%05d.jpg"));
+    const r = spawnSync("ffmpeg", args, { stdio: "inherit" });
+    if (r.status !== 0) die("ffmpeg falhou ao montar as tomadas de fundo");
+    staged.fundo_frames = { padrao: "fundo/f%05d.jpg", fps: 30, n: fs.readdirSync(fdir).length };
+    fs.writeFileSync(path.join(tmp, "film.json"), JSON.stringify(staged));
+  } else if (raw.fundo_video) {
     // vídeo de fundo (ex.: Blender): vira quadros JPG a 30 qps que o template desenha por baixo de tudo
     const src = path.resolve(p.dir, raw.fundo_video);
     if (!fs.existsSync(src)) die(`fundo_video não encontrado: ${src}`);

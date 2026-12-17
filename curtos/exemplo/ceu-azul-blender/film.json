@@ -115,8 +115,6 @@
   ],
   "energia": "alta",
   "legenda_modo": "palavras",
-  "fundo_video": "fundo.mp4",
-  "fundo_plano": "plano.json",
   "analise": {
     "gancho_texto": 6,
     "curiosidade": 6,
@@ -128,5 +126,47 @@
     "nota": "Pergunta clássica (muita gente já viu a resposta); fundo real do Blender dá cara profissional; falta um elemento-surpresa no gancho."
   },
   "aprovado_hash": "4ef6e92380ba",
-  "aprovado_em": "2026-12-17"
+  "aprovado_em": "2026-12-17",
+  "fundo_takes": [
+    {
+      "cena": 0,
+      "arquivo": "takes/t01-sol-entre-nuvens.mp4"
+    },
+    {
+      "cena": 1,
+      "arquivo": "takes/t02-prisma-arco-iris.mp4"
+    },
+    {
+      "cena": 2,
+      "arquivo": "takes/t03-raios-de-luz-no-ar.mp4"
+    },
+    {
+      "cena": 3,
+      "arquivo": "takes/t04-ondas-vermelha-azul.mp4"
+    },
+    {
+      "cena": 4,
+      "arquivo": "takes/t05-azul-ricocheteia.mp4"
+    },
+    {
+      "cena": 4,
+      "arquivo": "takes/t06-ceu-inteiro-azul.mp4"
+    },
+    {
+      "cena": 5,
+      "arquivo": "takes/t07-terra-atmosfera-raios.mp4"
+    },
+    {
+      "cena": 6,
+      "arquivo": "takes/t08-sol-baixo-no-mar.mp4"
+    },
+    {
+      "cena": 6,
+      "arquivo": "takes/t09-nuvens-pegando-fogo.mp4"
+    },
+    {
+      "cena": 7,
+      "arquivo": "takes/t10-por-do-sol-final.mp4"
+    }
+  ]
 }
