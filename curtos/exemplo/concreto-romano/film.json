@@ -160,5 +160,15 @@
     }
   ],
   "aprovado_hash": "e7fc18dcb75d",
-  "aprovado_em": "2026-12-17"
+  "aprovado_em": "2026-12-17",
+  "analise": {
+    "gancho_texto": 8,
+    "curiosidade": 8,
+    "tema_jovem": 6,
+    "payoff": 8,
+    "clareza": 7,
+    "arte": 6,
+    "texto_claro": 8,
+    "comentario": "Gancho afirmativo forte e fato surpreendente; cenas Blender limpas mas simples (porto, cristais no mar, viaduto) e cor apagada; tema histórico atrai menos o público jovem."
+  }
 }
